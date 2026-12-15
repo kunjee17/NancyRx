@@ -392,6 +392,13 @@ impl Nancy {
         if let Some(error) = request.extensions().get::<RequestError>() {
             return self.pipeline_error(&execution.context, error.clone()).await;
         }
+        if crate::multipart::supports(&execution.context)
+            && let Err(error) = execution.context.multipart().await
+        {
+            let mut failure = RequestError::new(ErrorStage::Binding, "multipart binding failed");
+            failure.status = error.status;
+            return self.pipeline_error(&execution.context, failure).await;
+        }
         let result = match self.global_pipeline.run_before(&execution.context).await {
             Ok(Some(response)) => Ok(response),
             Ok(None) => {

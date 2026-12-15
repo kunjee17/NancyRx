@@ -37,6 +37,7 @@ mod lifecycle;
 mod macros;
 mod metadata;
 mod module_pipeline;
+mod multipart;
 mod optional;
 mod params;
 mod pattern;
@@ -85,6 +86,7 @@ pub use hyper::StatusCode;
 pub use lifecycle::{Application, Bootstrapper, Cleanup, LifecycleError, RequestInfo};
 pub use metadata::{MetadataModule, RouteId, RouteMetadata};
 pub use module_pipeline::ModuleEndpoint;
+pub use multipart::{MultipartConfiguration, MultipartData, UploadedFile};
 pub use params::{ParameterError, ParameterValue, Parameters};
 pub use pipeline::{
     ErrorStage, IntoPipelineCompletion, IntoPipelineResponse, Pipeline, PipelineError,
