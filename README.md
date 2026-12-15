@@ -237,3 +237,5 @@ JSON request body binding is documented in [JSON binding](docs/json-binding.md).
 XML body mapping and safety limits are documented in [XML binding](docs/xml-binding.md).
 
 Multipart forms and owned file bodies are documented in [multipart](docs/multipart.md).
+
+Existing-model updates and exclusions are documented in [binding policy](docs/binding-policy.md).

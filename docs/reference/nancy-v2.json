@@ -1574,7 +1574,7 @@
       "title": "Implement BindTo, binding policies and overposting protection",
       "issue": 30,
       "owner": "binding",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Model-binding",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding/BindingConfig.cs",
@@ -1599,8 +1599,19 @@
         "--feature",
         "bindpolicy"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/binding_policy.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "binding_policy"
+        ]
+      ]
     },
     {
       "id": "custombind",
