@@ -79,7 +79,7 @@ and a bound Tokio listener to `nancyrx::serve` when hosting a middleware stack.
 
 This is an API experiment for Nancy 2.x behavior, including features inherited
 from 1.x. It currently supports synchronous handlers, GET routes, named path
-captures and module-level before hooks. Async handlers, typed extraction, advanced
+captures and module-level before hooks. Async handlers, body binding, advanced
 route constraints, other verbs, automatic HEAD/OPTIONS and graceful shutdown are
 future increments. Duplicate routes and malformed registration
 paths fail during construction. Route paths are exact and case-sensitive;
@@ -139,8 +139,7 @@ Before hooks return `None` to continue or `Some(response)` to stop. They run in
 registration order after route/method matching and parameter decoding. Hooks
 apply to all routes declared directly on that module, regardless of whether
 `before` appears before or after `get`. Included modules retain their own hooks;
-a parent's module hook does not become an application-wide hook. Callbacks see
-read-only request context. Synchronous callbacks must not block the executor.
+a parent's module hook does not become an application-wide hook. Callbacks can read request metadata and use typed request-local extensions. Synchronous callbacks must not block the executor.
 
 Captures are decoded as UTF-8 exactly once after matching the encoded path.
 Invalid escapes/UTF-8 in captures return 400 before any hook executes. Encoded
@@ -208,3 +207,21 @@ tests; the pinned coverage tool otherwise excludes the entire `examples` directo
 `src/lib.rs` defines modules and response conversion; `src/server.rs` adapts Tower
 services to Hyper. Tests cover route behavior, module composition, captured state,
 middleware, registration errors and a real HTTP connection on an ephemeral port.
+
+## Request context
+
+`Context` preserves the original URI, method and headers alongside the selected
+route template and decoded captures/query values. `ctx.params["name"]` remains
+available; `get`, `value`, `parse::<T>` and `parse_all::<T>` provide explicit
+missing/null/conversion and repeated-value handling. Indexing a missing or null
+value panics; scalar typed conversion rejects repeated values. Empty strings stay
+empty. Query parsing uses form semantics (`+` is a space), validates UTF-8 and
+percent escapes, and decodes once. Malformed matched-request values return 400.
+
+`ctx.insert(value)`, `extension::<T>()` and `remove::<T>()` store typed, cloned
+request-local values. Local values override upstream HTTP extensions; removing a
+local value reveals the upstream value again. Each request owns its local store.
+This replaces Nancy dynamic casts with Rust `FromStr` and typed extension access.
+`ctx.set_response(value)` lets a before hook stop dispatch even when returning
+`None`; in a handler it replaces the returned response. A hook returning `Some`
+takes precedence over its stored response. This state never crosses requests.

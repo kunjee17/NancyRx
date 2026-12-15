@@ -450,7 +450,7 @@
       "title": "Implement request context and typed parameter access",
       "issue": 5,
       "owner": "foundation",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Taking-a-look-at-the-DynamicDictionary",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyContext.cs",
@@ -476,8 +476,18 @@
         "--feature",
         "context"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/context.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "context"
+        ]
+      ]
     },
     {
       "id": "response",

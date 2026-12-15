@@ -1,21 +1,29 @@
-use std::collections::HashMap;
+use std::sync::Mutex;
 
+use crate::{IntoResponse, Parameters, Response, RouteInfo, StatusCode};
 use hyper::{HeaderMap, Method, Request, Uri};
 use percent_encoding::percent_decode_str;
 
 /// Metadata and decoded path captures for one matched request.
 pub struct Context<'a> {
     /// Captures are decoded once, after routing. Encoded slashes remain data.
-    pub params: HashMap<String, String>,
+    pub params: Parameters,
+    /// Decoded query values; repeated names preserve value order.
+    pub query: Parameters,
+    /// The selected route template rather than the concrete request path.
+    pub route: &'a RouteInfo,
     headers: &'a HeaderMap,
     method: &'a Method,
     uri: &'a Uri,
+    upstream: &'a http::Extensions,
+    extensions: Mutex<http::Extensions>,
+    response: Mutex<Option<Response>>,
 }
 
 impl<'a> Context<'a> {
     /// Read a decoded capture, or `None` if it is not part of this route.
     pub fn param(&self, name: &str) -> Option<&str> {
-        self.params.get(name).map(String::as_str)
+        self.params.get(name)
     }
 
     /// Read a text header. Absent or non-text header values return `None`.
@@ -33,25 +41,62 @@ impl<'a> Context<'a> {
         self.uri.path()
     }
 
+    pub fn raw_query(&self) -> Option<&str> {
+        self.uri.query()
+    }
+    /// The original URI, including scheme and authority when provided upstream.
+    pub fn uri(&self) -> &Uri {
+        self.uri
+    }
+    pub fn insert<T: Clone + Send + Sync + 'static>(&self, value: T) -> Option<T> {
+        self.extensions.lock().unwrap().insert(value)
+    }
+    pub fn extension<T: Clone + Send + Sync + 'static>(&self) -> Option<T> {
+        self.extensions
+            .lock()
+            .unwrap()
+            .get::<T>()
+            .cloned()
+            .or_else(|| self.upstream.get::<T>().cloned())
+    }
+    pub fn remove<T: Send + Sync + 'static>(&self) -> Option<T> {
+        self.extensions.lock().unwrap().remove::<T>()
+    }
+    pub fn set_response(&self, response: impl IntoResponse) {
+        *self.response.lock().unwrap() = Some(response.into_response());
+    }
+    pub fn response_status(&self) -> Option<StatusCode> {
+        self.response.lock().unwrap().as_ref().map(Response::status)
+    }
+    pub(crate) fn take_response(&self) -> Option<Response> {
+        self.response.lock().unwrap().take()
+    }
+
     pub(crate) fn for_request<B>(
         request: &'a Request<B>,
         params: &matchit::Params<'_, '_>,
+        route: &'a RouteInfo,
     ) -> Result<Self, ()> {
-        let params = params
-            .iter()
-            .map(|(name, value)| Ok((name.to_owned(), decode_parameter(value)?)))
-            .collect::<Result<_, ()>>()?;
+        let mut captures = Parameters::default();
+        for (name, value) in params.iter() {
+            captures.insert(name, decode_component(value)?);
+        }
 
         Ok(Self {
-            params,
+            params: captures,
+            query: Parameters::from_query(request.uri().query().unwrap_or_default())?,
+            route,
             headers: request.headers(),
             method: request.method(),
             uri: request.uri(),
+            upstream: request.extensions(),
+            extensions: Mutex::new(http::Extensions::new()),
+            response: Mutex::new(None),
         })
     }
 }
 
-fn decode_parameter(value: &str) -> Result<String, ()> {
+pub(crate) fn decode_component(value: &str) -> Result<String, ()> {
     let mut bytes = value.bytes();
     while let Some(byte) = bytes.next() {
         if byte == b'%' {
