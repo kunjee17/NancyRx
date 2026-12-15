@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  NANCY_CHECK_JOBS: "2"
+
 jobs:
   check:
     name: Checks (${{ matrix.configuration }})
@@ -25,18 +28,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.49.0,nextest@0.9.133
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: just fmt-check
       - name: Validate pinned parity inventory
-        run: |
-          python3 scripts/parity.py
-          python3 -m unittest discover -s tests -p test_parity.py
+        run: just parity
+      - name: Build all targets
+        run: just build '${{ matrix.feature_flags }}'
       - name: Lint all targets
-        run: cargo clippy --locked --all-targets ${{ matrix.feature_flags }} -- -D warnings
-      - name: Run tests
-        run: |
-          cargo test --locked --all-targets ${{ matrix.feature_flags }}
-          cargo test --locked --doc ${{ matrix.feature_flags }}
+        run: just lint '${{ matrix.feature_flags }}'
+      - name: Run nextest
+        run: just test '${{ matrix.feature_flags }}'
+      - name: Run doctests
+        run: just docs '${{ matrix.feature_flags }}'
 
   crap:
     name: CRAP score
@@ -47,15 +53,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@1.49.0,nextest@0.9.133
       - name: Install coverage and CRAP tools
         run: |
           cargo install cargo-llvm-cov --version 0.8.7 --locked
           cargo install cargo-crap --version 0.2.2 --locked
-      - name: Generate test coverage
-        run: >-
-          cargo llvm-cov --locked --all-targets --all-features --lcov
-          --no-default-ignore-filename-regex
-          --ignore-filename-regex '/([.]cargo|[.]rustup|rustc|target|tests)/'
-          --output-path target/lcov.info
-      - name: Enforce CRAP threshold
-        run: cargo crap --lcov target/lcov.info --exclude 'tests/**' --threshold 30 --fail-above
+      - name: Generate coverage and enforce CRAP threshold
+        run: just crap
