@@ -723,7 +723,7 @@
       "title": "Support optional route captures and default values",
       "issue": 11,
       "owner": "routing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/OptionalCaptureNode.cs",
@@ -748,8 +748,19 @@
         "--feature",
         "optional"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/optional.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "optional"
+        ]
+      ]
     },
     {
       "id": "greedy",

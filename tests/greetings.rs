@@ -278,7 +278,7 @@ fn ambiguous_parameter_patterns_fail_during_registration() {
 }
 
 #[test]
-#[should_panic(expected = "invalid or conflicting GET route")]
+#[should_panic(expected = "unclosed capture brace")]
 fn malformed_parameter_patterns_fail_during_registration() {
     Nancy::new("/").get("/{name", || "Invalid");
 }

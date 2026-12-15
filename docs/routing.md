@@ -45,3 +45,21 @@ path before trie matching, whereas NancyRx retains encoded separators as data.
 Use `Url::route` with raw values to build reversible URLs. `tests/captures.rs`
 checks this property across generated Unicode and reserved-character combinations,
 plus empty-segment and malformed-encoding cases.
+
+## Optional captures and defaults
+
+`/users/{name?}` matches `/users` with an absent `name`, or `/users/Nancy`
+with a provided value. `/pages/{page?1}` supplies the literal default `1` when
+omitted. Defaults are template text, not percent-decoded URL data. A provided
+value overrides the default and is decoded once. `/api/{lang?en}/users/{id}`
+supports the optional segment in the middle, including a following required capture.
+The builder and macro use the same grammar.
+
+An empty segment is distinct from omission: `/users/` is not `/users` under the
+current strict slash policy. Optional captures must occupy a whole segment; names
+use ASCII letters, digits or underscore. Duplicate capture names, malformed braces,
+queries outside captures, multiple `?` markers, and ambiguous expanded routes fail
+at startup. Adjacent optional captures that yield the same shape are ambiguous.
+At most eight optional segments are accepted (256 startup variants). This explicit
+resource bound is a Rust difference from Nancy's trie implementation. Route
+inventory and resolved metadata retain the original optional template once.
