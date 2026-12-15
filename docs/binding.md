@@ -59,4 +59,4 @@ collection limit at 65536. Collection parsing stops after the first excess item.
 Native transport also applies its aggregate limit before binding. Malformed query
 translation rejects before route callbacks, as it did before typed binding.
 JSON is also used for the internal value tree and public error envelopes.
-Multipart parsing is a separate roadmap increment.
+Multipart text fields and file bodies are covered in [multipart](multipart.md).

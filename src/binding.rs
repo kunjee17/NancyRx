@@ -294,6 +294,10 @@ impl Context<'_> {
     pub fn bind<T: DeserializeOwned>(&self) -> Result<T, BindingError> {
         let result = (|| {
             let media = media_type(self)?;
+            if crate::multipart::supports(self) {
+                let form = crate::multipart::fields(self)?;
+                return deserialize(fields(self, &[&form, &self.query, &self.params])?, self);
+            }
             if media.as_deref().is_some_and(crate::xml_binding::supports) {
                 let mut value = crate::xml_binding::body(self)?;
                 crate::json_binding::overlay(

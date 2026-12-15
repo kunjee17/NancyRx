@@ -1529,7 +1529,7 @@
       "title": "Implement multipart forms and uploaded-file streams",
       "issue": 29,
       "owner": "binding",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/The-root-path",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/HttpFile.cs",
@@ -1555,8 +1555,19 @@
         "--feature",
         "multipart"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/multipart.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "multipart"
+        ]
+      ]
     },
     {
       "id": "bindpolicy",
