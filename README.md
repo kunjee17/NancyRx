@@ -225,3 +225,5 @@ This replaces Nancy dynamic casts with Rust `FromStr` and typed extension access
 `ctx.set_response(value)` lets a before hook stop dispatch even when returning
 `None`; in a handler it replaces the returned response. A hook returning `Some`
 takes precedence over its stored response. This state never crosses requests.
+
+Status handlers and safe failure rendering are documented in [errors](docs/errors.md).

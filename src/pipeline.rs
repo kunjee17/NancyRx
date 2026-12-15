@@ -15,6 +15,7 @@ pub enum ErrorStage {
     Binding,
     Dependency,
     Middleware,
+    Rendering,
 }
 #[derive(Clone, Debug)]
 pub struct RequestError {
@@ -40,7 +41,7 @@ impl std::error::Error for RequestError {}
 pub(crate) fn error_response(error: RequestError) -> Response {
     let mut response = error.status.into_response();
     response.extensions_mut().insert(error);
-    response
+    crate::errors::generated(response)
 }
 pub trait IntoPipelineResponse {
     fn into_pipeline_response(self) -> Result<Option<Response>, RequestError>;
@@ -316,9 +317,10 @@ impl Nancy {
         self
     }
     fn pipeline_error(&self, ctx: &Context<'_>, error: RequestError) -> Response {
+        ctx.insert(error.clone());
         match self.global_pipeline.run_error(ctx, &error) {
             Ok(Some(response)) => response,
-            Ok(None) => error.status.into_response(),
+            Ok(None) => crate::errors::generated(error.status.into_response()),
             Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         }
     }
@@ -338,6 +340,14 @@ impl Nancy {
             return StatusCode::BAD_REQUEST.into_response();
         };
         let mut execution = Execution { context };
+        let response = self.dispatch_execution(request, &mut execution).await;
+        self.render_status(&execution.context, response)
+    }
+    async fn dispatch_execution(
+        &self,
+        request: &http::Request<hyper::body::Bytes>,
+        execution: &mut Execution,
+    ) -> Response {
         if let Some(error) = request.extensions().get::<RequestError>() {
             return self.pipeline_error(&execution.context, error.clone());
         }
@@ -345,7 +355,7 @@ impl Nancy {
             Ok(Some(response)) => Ok(response),
             Ok(None) => {
                 guarded(ErrorStage::Handler, async {
-                    self.dispatch_core(request, &mut execution).await
+                    self.dispatch_core(request, execution).await
                 })
                 .await
             }
