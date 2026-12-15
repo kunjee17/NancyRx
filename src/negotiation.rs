@@ -6,16 +6,33 @@ use serde::Serialize;
 use std::{any::Any, collections::BTreeMap, sync::Arc};
 
 type Render = Arc<dyn Fn(&Context<'_>, &str) -> Result<Response, RequestError> + Send + Sync>;
+type Representation =
+    Arc<dyn Fn(&Context<'_>) -> Result<serde_json::Value, RequestError> + Send + Sync>;
 #[derive(Clone)]
 struct Model {
     value: Arc<dyn Any + Send + Sync>,
     render: Render,
+    representation: Representation,
+    name: String,
 }
 fn model<T: Serialize + Send + Sync + 'static>(value: T) -> Model {
     let value = Arc::new(value);
     let render = value.clone();
+    let representation = value.clone();
     Model {
         value,
+        name: std::any::type_name::<T>()
+            .split('<')
+            .next()
+            .unwrap_or("Model")
+            .rsplit("::")
+            .next()
+            .unwrap_or("Model")
+            .trim_end_matches("Model")
+            .into(),
+        representation: Arc::new(move |ctx| {
+            Serializers::current(ctx).value(ctx, representation.as_ref())
+        }),
         render: Arc::new(move |ctx, media| {
             Serializers::current(ctx).render(ctx, render.as_ref(), media)
         }),
@@ -115,6 +132,19 @@ pub struct ProcessorContext<'a> {
     pub model: &'a (dyn Any + Send + Sync),
     pub media: &'a str,
     pub view: Option<&'a str>,
+    owner: &'a Model,
+}
+impl ProcessorContext<'_> {
+    pub fn model_name(&self) -> &str {
+        &self.owner.name
+    }
+    pub fn view_model(&self) -> Result<crate::ViewModel, RequestError> {
+        Ok(crate::ViewModel::representation(
+            (self.owner.representation)(self.request)?,
+            self.owner.value.clone(),
+            self.owner.name.clone(),
+        ))
+    }
 }
 pub trait ResponseProcessor: Send + Sync + 'static {
     fn media_types(&self) -> Vec<String>;
@@ -122,6 +152,9 @@ pub trait ResponseProcessor: Send + Sync + 'static {
         vec![]
     }
     fn matches(&self, context: &ProcessorContext<'_>) -> ProcessorMatch;
+    fn try_matches(&self, context: &ProcessorContext<'_>) -> Result<ProcessorMatch, RequestError> {
+        Ok(self.matches(context))
+    }
     fn process(&self, context: &ProcessorContext<'_>) -> Result<Option<Response>, RequestError>;
 }
 #[derive(Clone)]
@@ -442,7 +475,7 @@ fn candidates<'a>(
     plan: &Negotiator,
     processors: &'a ResponseProcessors,
     accepts: &[Accept],
-) -> Vec<Candidate<'a>> {
+) -> Result<Vec<Candidate<'a>>, RequestError> {
     let mut media = vec!["application/json".into(), "application/xml".into()];
     media.extend(Serializers::current(ctx).media_types());
     media.extend(processors.0.iter().flat_map(|p| p.media.clone()));
@@ -475,12 +508,13 @@ fn candidates<'a>(
         }
         let model = plan.selected_model(&media);
         for processor in processors.0.iter().filter(|p| p.media.contains(&media)) {
-            let matched = processor.callback.matches(&ProcessorContext {
+            let matched = processor.callback.try_matches(&ProcessorContext {
                 request: ctx,
                 model: model.value.as_ref(),
                 media: &media,
                 view: plan.view.as_deref(),
-            });
+                owner: model,
+            })?;
             if matched.model != MatchResult::NoMatch && matched.media != MatchResult::NoMatch {
                 candidates.push(Candidate {
                     media: media.clone(),
@@ -511,7 +545,7 @@ fn candidates<'a>(
             std::cmp::Reverse(c.matched),
         )
     });
-    candidates
+    Ok(candidates)
 }
 pub(crate) fn resolve(ctx: &Context<'_>, mut response: Response) -> Response {
     let Some(Pending(plan)) = response.extensions_mut().remove::<Pending>() else {
@@ -523,13 +557,21 @@ pub(crate) fn resolve(ctx: &Context<'_>, mut response: Response) -> Response {
     }
 }
 fn render(ctx: &Context<'_>, plan: &Negotiator) -> Result<Response, RequestError> {
-    let processors = ctx
+    let mut processors = ctx
         .environment()
         .get::<ResponseProcessors>()
         .cloned()
         .unwrap_or_default();
+    if ctx.environment().get::<crate::Views>().is_some() {
+        Arc::make_mut(&mut processors.0).push(Processor {
+            name: "nancy.views".into(),
+            media: vec!["text/html".into()],
+            extensions: vec![],
+            callback: Arc::new(crate::views::ViewProcessor),
+        });
+    }
     let accepts = accepts(ctx);
-    let candidates = candidates(ctx, plan, &processors, &accepts);
+    let candidates = candidates(ctx, plan, &processors, &accepts)?;
     for candidate in &candidates {
         let model = plan.selected_model(&candidate.media);
         let selected = match candidate.processor {
@@ -538,6 +580,7 @@ fn render(ctx: &Context<'_>, plan: &Negotiator) -> Result<Response, RequestError
                 model: model.value.as_ref(),
                 media: &candidate.media,
                 view: plan.view.as_deref(),
+                owner: model,
             })?,
             None => Some((model.render)(ctx, &candidate.media)?),
         };

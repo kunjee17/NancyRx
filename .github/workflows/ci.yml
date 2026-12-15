@@ -15,7 +15,7 @@ jobs:
   check:
     name: Checks (${{ matrix.configuration }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       matrix:
         include:
@@ -43,6 +43,10 @@ jobs:
         run: just test '${{ matrix.feature_flags }}'
       - name: Run doctests
         run: just docs '${{ matrix.feature_flags }}'
+
+      - name: Verify compiled view deployment
+        if: matrix.configuration == 'macros'
+        run: just view-fixtures
 
   crap:
     name: CRAP score

@@ -2251,7 +2251,7 @@
       "title": "Implement view rendering and engine extension contracts",
       "issue": 41,
       "owner": "views",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/View-engines",
         "https://github.com/NancyFx/Nancy/wiki/Implementing-a-View-Engine",
@@ -2276,15 +2276,34 @@
         "--feature",
         "viewcontract"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/views.rs",
+        "tests/jinja_views.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "views",
+          "--test",
+          "jinja_views"
+        ]
+      ]
     },
     {
       "id": "viewlocations",
       "title": "Implement view discovery, location conventions and caches",
       "issue": 42,
       "owner": "views",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/View-location-conventions",
         "https://github.com/NancyFx/Nancy/wiki/View-engines",
@@ -2310,15 +2329,34 @@
         "--feature",
         "viewlocations"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/views.rs",
+        "tests/view_sources.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "views",
+          "--test",
+          "view_sources"
+        ]
+      ]
     },
     {
       "id": "ssvebasic",
-      "title": "Implement SSVE values, loops and conditionals",
+      "title": "Provide lightweight templates with MiniJinja and document SSVE migration",
       "issue": 43,
       "owner": "views",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/The-Super-Simple-View-Engine",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine"
@@ -2327,14 +2365,14 @@
         "Nancy"
       ],
       "contract": [
-        "Support the retained SSVE variable/current lookups, nested property access, iterators, boolean and implicit collection conditionals",
-        "Implement optional delimiters, HTML encoding and defined missing-property behavior",
-        "Match 2.x supported nesting boundaries rather than inventing template code execution"
+        "Provide model/current values, nested properties, loops and boolean/collection conditionals through MiniJinja",
+        "Use the existing engine for escaping, delimiters and missing-property behavior; document SSVE syntax migration",
+        "Reuse the established parser and bounded runtime rather than maintaining a custom template interpreter"
       ],
       "test_scenarios": [
-        "Build golden templates for every SSVE construct and combination supported by 2.x",
-        "Cover missing/null properties, empty collections and unsupported nesting",
-        "Test encoding and malformed/unclosed directives with hostile input values"
+        "Port representative SSVE rendered-output fixtures using migrated MiniJinja templates",
+        "Cover missing/null properties, empty collections and excessive nesting",
+        "Test encoding and malformed/unclosed templates with hostile input values"
       ],
       "test_command": [
         "python3",
@@ -2342,15 +2380,34 @@
         "--feature",
         "ssvebasic"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/jinja_views.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "jinja_views"
+        ]
+      ],
+      "adaptations": [
+        "User decision: reuse existing template engines to avoid a custom SSVE parser. Preserve view capabilities with syntax migration; exact legacy SSVE syntax is deferred to #116."
+      ]
     },
     {
       "id": "ssvecomposition",
-      "title": "Implement SSVE partials, layouts, sections and extensions",
+      "title": "Provide view composition and extension hooks through existing template engines",
       "issue": 44,
       "owner": "views",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/The-Super-Simple-View-Engine",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine"
@@ -2359,14 +2416,14 @@
         "Nancy"
       ],
       "contract": [
-        "Support partial model propagation, master pages/sections and application path expansion",
-        "Provide custom SSVE extension hooks and anti-forgery token rendering integration points",
+        "Support partial model propagation, layouts/sections and application path expansion",
+        "Provide application helper and anti-forgery rendering integration hooks through existing template engines",
         "Bound recursive includes and keep rendered tokens/request state out of shared caches"
       ],
       "test_scenarios": [
         "Render partials, layouts and sections with independent and inherited models",
         "Cover missing sections/partials, recursive includes and base-path expansion",
-        "Test custom extensions and per-request anti-forgery integration with fixtures before the security provider lands"
+        "Test application helpers and per-request anti-forgery integration before the security provider lands"
       ],
       "test_command": [
         "python3",
@@ -2374,8 +2431,27 @@
         "--feature",
         "ssvecomposition"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/jinja_views.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "jinja_views"
+        ]
+      ],
+      "adaptations": [
+        "User decision: reuse existing template engines to avoid a custom SSVE parser. Preserve view capabilities with syntax migration; exact legacy SSVE syntax is deferred to #116."
+      ]
     },
     {
       "id": "razor",
@@ -2541,7 +2617,7 @@
       "title": "Support precompiled templates and embedded view deployment",
       "issue": 50,
       "owner": "views",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Razor.BuildProviders",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Embedded",
@@ -2568,8 +2644,34 @@
         "--feature",
         "precompiled"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/views.rs",
+        "tests/fixtures/compiled-views/src/main.rs",
+        "tests/fixtures/invalid-compiled-view/src/main.rs",
+        "scripts/check-view-fixtures.py"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "views"
+        ],
+        [
+          "just",
+          "view-fixtures"
+        ]
+      ],
+      "adaptations": [
+        "Askama is an application dependency. Its native derive/compiler replaces the CLR/Razor build-provider deployment role; no C# or Razor syntax is claimed."
+      ]
     },
     {
       "id": "rootpath",

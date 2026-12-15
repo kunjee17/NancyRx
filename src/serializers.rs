@@ -128,12 +128,23 @@ impl Serializers {
         let _guard = crate::binding_guard::enter::<T>(ctx, 6)
             .map_err(|_| crate::formatters::failure("cyclic_serialization"))?;
         crate::pipeline::protected(crate::ErrorStage::Rendering, || {
-            let value = match self.converters.get(&TypeId::of::<T>()) {
-                Some(converter) => converter(ctx, value)?,
-                None => serde_json::to_value(value)
-                    .map_err(|_| crate::formatters::failure("serialization_failed"))?,
-            };
+            let value = self.value(ctx, value)?;
             self.render_value(ctx, &value, content_type)
+        })
+    }
+    pub fn value<T: Serialize + 'static>(
+        &self,
+        ctx: &Context<'_>,
+        value: &T,
+    ) -> Result<Value, RequestError> {
+        let _guard = crate::binding_guard::enter::<T>(ctx, 7)
+            .map_err(|_| crate::formatters::failure("cyclic_serialization"))?;
+        crate::pipeline::protected(crate::ErrorStage::Rendering, || {
+            match self.converters.get(&TypeId::of::<T>()) {
+                Some(converter) => converter(ctx, value),
+                None => serde_json::to_value(value)
+                    .map_err(|_| crate::formatters::failure("serialization_failed")),
+            }
         })
     }
     fn render_value(

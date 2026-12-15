@@ -24,10 +24,14 @@ docs features="--all-features":
 # Format the entire Cargo scope, including path dependency fixtures.
 fmt:
     cargo fmt --all
+    cargo fmt --manifest-path tests/fixtures/compiled-views/Cargo.toml
+    cargo fmt --manifest-path tests/fixtures/invalid-compiled-view/Cargo.toml
 
 # Match the formatting check used by CI.
 fmt-check:
     cargo fmt --all -- --check
+    cargo fmt --manifest-path tests/fixtures/compiled-views/Cargo.toml -- --check
+    cargo fmt --manifest-path tests/fixtures/invalid-compiled-view/Cargo.toml -- --check
 
 # Lint every target with warnings denied.
 lint features="--all-features":
@@ -53,5 +57,9 @@ crap-report:
 # Run checks in order; no build/test commands overlap.
 check features="--all-features": fmt-check parity (build features) (lint features) (test features) (docs features)
 
+# Compile real Askama templates and run after removing their sources.
+view-fixtures:
+    python3 scripts/check-view-fixtures.py
+
 # Full local verification: both feature configurations, then coverage and CRAP.
-verify: (check "--all-features") (check "--no-default-features") crap
+verify: (check "--all-features") (check "--no-default-features") view-fixtures crap
