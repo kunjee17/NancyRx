@@ -31,6 +31,7 @@ mod environment;
 mod errors;
 mod form_deserializer;
 mod handler;
+mod json_binding;
 mod lifecycle;
 #[cfg(feature = "macros")]
 mod macros;

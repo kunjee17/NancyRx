@@ -1441,7 +1441,7 @@
       "title": "Implement JSON body deserialization and limits",
       "issue": 27,
       "owner": "binding",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Model-binding",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding/DefaultBodyDeserializers",
@@ -1466,8 +1466,19 @@
         "--feature",
         "jsonbind"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/json_binding.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "json_binding"
+        ]
+      ]
     },
     {
       "id": "xmlbind",
