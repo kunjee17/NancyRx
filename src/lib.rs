@@ -22,6 +22,7 @@ use nancyrx::nancy;
 
 mod browser;
 mod catalog;
+mod constraints;
 mod context;
 mod handler;
 #[cfg(feature = "macros")]
@@ -48,6 +49,7 @@ use tower::Service;
 
 pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use catalog::ModuleCatalog;
+pub use constraints::{Constraint, ConstraintValue, RouteDateTime, RouteVersion};
 pub use context::Context;
 pub use handler::RouteHandler;
 #[doc(hidden)]
@@ -55,8 +57,10 @@ pub use handler::WithContext;
 pub use hyper::StatusCode;
 pub use params::{ParameterError, ParameterValue, Parameters};
 pub use response::{ResponseBuilder, response};
+pub use rust_decimal::Decimal;
 pub use server::serve;
 pub use urls::{HttpLinks, Url, UrlError, encode_component};
+pub use uuid::Uuid;
 
 /// The buffered response body used by the prototype.
 pub type Body = Full<Bytes>;
@@ -155,6 +159,7 @@ pub struct Nancy {
     state: Arc<Vec<StateFactory>>,
     identity: Option<String>,
     module_ids: Arc<HashSet<String>>,
+    constraints: Arc<constraints::Registry>,
 }
 
 impl Nancy {
@@ -173,6 +178,7 @@ impl Nancy {
             state: Arc::new(Vec::new()),
             identity: None,
             module_ids: Arc::new(HashSet::new()),
+            constraints: Arc::new(constraints::Registry::default()),
         }
     }
 
@@ -335,7 +341,7 @@ impl Nancy {
             );
         }
         for (pattern, route) in module.routes.entries.iter() {
-            self.register(pattern.template.clone(), route.clone());
+            self.register_compiled(pattern.clone(), route.clone());
         }
         self
     }
@@ -373,6 +379,16 @@ impl Nancy {
         self
     }
 
+    /// Register a parameterized constraint factory before declaring its routes.
+    pub fn constraint(
+        mut self,
+        name: &str,
+        factory: impl Fn(&[String]) -> Result<Constraint, String> + Send + Sync + 'static,
+    ) -> Self {
+        Arc::make_mut(&mut self.constraints).register(name, factory);
+        self
+    }
+
     /// Inspect route descriptions without invoking any handler or state factory.
     pub fn routes(&self) -> Vec<&RouteInfo> {
         let mut routes: Vec<_> = self
@@ -400,12 +416,20 @@ impl Nancy {
     }
 
     fn register(&mut self, path: String, route: Route) -> usize {
-        let compiled = pattern::Pattern::compile(&path);
+        let compiled = pattern::Pattern::compile(&path, &self.constraints);
+        self.register_compiled(compiled, route)
+    }
+
+    fn register_compiled(&mut self, compiled: pattern::Pattern, route: Route) -> usize {
+        let path = &compiled.template;
         let routes = Arc::make_mut(&mut self.routes);
         let method = &route.description.method;
         for (pattern, existing) in &routes.entries {
             if existing.description.method == *method {
-                assert!(pattern.template != path, "duplicate {method} route: {path}");
+                assert!(
+                    pattern.template != *path,
+                    "duplicate {method} route: {path}"
+                );
                 assert!(
                     pattern.shape != compiled.shape,
                     "invalid or conflicting {method} route {path}: equivalent capture shape"

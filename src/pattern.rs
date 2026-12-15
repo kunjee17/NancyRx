@@ -1,14 +1,20 @@
+use crate::{Constraint, constraints::Registry};
 use crate::{Parameters, context::decode_component, optional};
 use regex::{Regex, RegexBuilder};
+type Capture = (String, String, Option<Constraint>);
 
 #[derive(Clone)]
 enum Segment {
     Literal(String),
     Capture(String),
+    Constrained {
+        name: String,
+        constraint: Constraint,
+    },
     Greedy(String),
     Expression {
         regex: Regex,
-        names: Vec<(String, String)>,
+        names: Vec<Capture>,
         greedy: bool,
     },
 }
@@ -20,20 +26,22 @@ pub(crate) struct Pattern {
     segments: Vec<Segment>,
 }
 impl Pattern {
-    pub fn compile(template: &str) -> Self {
+    pub fn compile(template: &str, registry: &Registry) -> Self {
         assert!(template.len() <= 8192, "route template exceeds 8192 bytes");
         let parts = optional::segments(template);
         assert!(parts.len() <= 128, "route exceeds 128 segments");
         let (mut segments, mut shapes, mut names, mut score, mut greedy) =
             (Vec::new(), Vec::new(), Vec::new(), 0, 0);
         for (index, part) in parts.iter().enumerate() {
-            let (segment, shape, weight) = compile_segment(part);
+            let (segment, shape, weight) = compile_segment(part, registry);
             match &segment {
-                Segment::Capture(name) | Segment::Greedy(name) => add_name(&mut names, name),
+                Segment::Capture(name)
+                | Segment::Greedy(name)
+                | Segment::Constrained { name, .. } => add_name(&mut names, name),
                 Segment::Expression {
                     names: captured, ..
                 } => {
-                    for (name, _) in captured {
+                    for (name, _, _) in captured {
                         add_name(&mut names, name);
                     }
                 }
@@ -93,7 +101,7 @@ fn compile_regex(source: &str) -> Regex {
             panic!("invalid route regex (Rust dialect: no look-around or backreferences): {error}")
         })
 }
-fn compile_segment(part: &str) -> (Segment, String, usize) {
+fn compile_segment(part: &str, registry: &Registry) -> (Segment, String, usize) {
     if optional::is_regex(part) {
         let greedy = part.starts_with("^(");
         let source = if greedy {
@@ -107,10 +115,10 @@ fn compile_segment(part: &str) -> (Segment, String, usize) {
         let names: Vec<_> = regex
             .capture_names()
             .flatten()
-            .map(|n| (n.to_owned(), n.to_owned()))
+            .map(|n| (n.to_owned(), n.to_owned(), None))
             .collect();
         let mut shape = source.to_owned();
-        for (name, _) in &names {
+        for (name, _, _) in &names {
             shape = shape
                 .replace(&format!("(?<{name}>"), "(?:")
                 .replace(&format!("(?P<{name}>"), "(?:");
@@ -132,6 +140,16 @@ fn compile_segment(part: &str) -> (Segment, String, usize) {
     {
         if let Some(name) = body.strip_suffix('*') {
             return (Segment::Greedy(name.into()), "greedy".into(), 0);
+        }
+        if let Some((name, spec)) = body.split_once(':') {
+            return (
+                Segment::Constrained {
+                    name: name.into(),
+                    constraint: registry.compile(spec),
+                },
+                format!("constraint:{spec}"),
+                2000,
+            );
         }
         return (Segment::Capture(body.into()), "capture".into(), 1000);
     }
@@ -156,8 +174,14 @@ fn compile_segment(part: &str) -> (Segment, String, usize) {
         );
         let internal = format!("capture{}", names.len());
         expression.push_str(&format!("(?P<{internal}>(?s:.*))"));
-        shape.push_str("{}");
-        names.push((name.into(), internal));
+        let (name, constraint) = if let Some((name, spec)) = name.split_once(':') {
+            shape.push_str(&format!("{{:{spec}}}"));
+            (name, Some(registry.compile(spec)))
+        } else {
+            shape.push_str("{}");
+            (name, None)
+        };
+        names.push((name.into(), internal, constraint));
         rest = &rest[end + 1..];
     }
     expression.push_str(&regex::escape(rest));
@@ -213,6 +237,9 @@ fn match_segments(
                 Segment::Capture(name) if !value.is_empty() => {
                     params.insert(name.clone(), value.clone())
                 }
+                Segment::Constrained { name, constraint } if !value.is_empty() => {
+                    params.insert_matched(name.clone(), constraint.apply(value)?);
+                }
                 Segment::Expression { regex, names, .. } => {
                     extract(regex, names, value, &mut params)?
                 }
@@ -222,16 +249,15 @@ fn match_segments(
         }
     }
 }
-fn extract(
-    regex: &Regex,
-    names: &[(String, String)],
-    value: &str,
-    params: &mut Parameters,
-) -> Option<()> {
+fn extract(regex: &Regex, names: &[Capture], value: &str, params: &mut Parameters) -> Option<()> {
     let captures = regex.captures(value)?;
-    for (name, internal) in names {
+    for (name, internal, constraint) in names {
         if let Some(value) = captures.name(internal) {
-            params.insert(name.clone(), value.as_str());
+            if let Some(constraint) = constraint {
+                params.insert_matched(name.clone(), constraint.apply(value.as_str())?);
+            } else {
+                params.insert(name.clone(), value.as_str());
+            }
         }
     }
     Some(())
