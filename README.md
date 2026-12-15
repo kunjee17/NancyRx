@@ -253,3 +253,5 @@ Existing-model updates and exclusions are documented in [binding policy](docs/bi
 Custom model/media binders, aliases and converters are documented in [custom binding](docs/custom-binding.md).
 
 See [validation contracts and guarded handlers](docs/validation.md).
+
+See [declarative and fluent validation rules](docs/validation-rules.md).

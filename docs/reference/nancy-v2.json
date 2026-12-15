@@ -1856,7 +1856,7 @@
       "title": "Provide equivalents of DataAnnotations and FluentValidation integrations",
       "issue": 33,
       "owner": "binding",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Validation.DataAnnotations",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Validation.FluentValidation",
@@ -1883,8 +1883,24 @@
         "--feature",
         "validationadapters"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/validation_rules.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "validation_rules"
+        ]
+      ]
     },
     {
       "id": "formatters",

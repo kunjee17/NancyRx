@@ -190,6 +190,9 @@ impl std::fmt::Display for ValidationRegistrationError {
 impl std::error::Error for ValidationRegistrationError {}
 pub trait Validator<T>: Send + Sync {
     fn validate(&self, model: &T, context: &ValidationContext<'_>) -> ValidationResult;
+    fn describe(&self) -> Vec<crate::RuleDescription> {
+        Vec::new()
+    }
     fn validate_configuration(&self) -> Result<(), ValidationRegistrationError> {
         Ok(())
     }
@@ -211,6 +214,7 @@ type Localizer = Arc<dyn Fn(&str, &ValidationError) -> Option<String> + Send + S
 #[derive(Clone)]
 struct Entry {
     name: String,
+    descriptions: Vec<crate::RuleDescription>,
     check: Check,
 }
 #[doc = include_str!("../docs/validation.md")]
@@ -282,8 +286,11 @@ impl Validators {
                 "duplicate or missing validator name".into(),
             ));
         }
+        let descriptions = catch_unwind(AssertUnwindSafe(|| validator.describe()))
+            .map_err(|_| ValidationRegistrationError("validator description panicked".into()))?;
         let entry = Entry {
             name: name.into(),
+            descriptions,
             check: Arc::new(move |value, ctx| {
                 value
                     .downcast_ref::<T>()
@@ -297,6 +304,14 @@ impl Validators {
             entries.push(entry);
         }
         Ok(self)
+    }
+    pub fn describe<T: 'static>(&self) -> Vec<crate::RuleDescription> {
+        self.entries
+            .get(&TypeId::of::<T>())
+            .into_iter()
+            .flatten()
+            .flat_map(|entry| entry.descriptions.iter().cloned())
+            .collect()
     }
     pub fn allow_unregistered(mut self) -> Self {
         self.allow_missing = true;
