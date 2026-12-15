@@ -27,6 +27,10 @@ jobs:
           components: rustfmt, clippy
       - name: Check formatting
         run: cargo fmt --all -- --check
+      - name: Validate pinned parity inventory
+        run: |
+          python3 scripts/parity.py
+          python3 -m unittest discover -s tests -p test_parity.py
       - name: Lint all targets
         run: cargo clippy --locked --all-targets ${{ matrix.feature_flags }} -- -D warnings
       - name: Run tests

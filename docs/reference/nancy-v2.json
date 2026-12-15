@@ -1,0 +1,2927 @@
+{
+  "reference": {
+    "tag": "v2.0.0",
+    "sha": "dbdbe9428caea06c17d34a507c9216fe35abadc4",
+    "wiki_sha": "a38c8aa4e7726750556c53106dc33265c0cae327",
+    "selection": "Features present in 2.x, whether inherited from 1.x or introduced in 2.x; removed APIs excluded."
+  },
+  "projects": [
+    {
+      "name": "Nancy",
+      "kind": "package",
+      "path": "src/Nancy",
+      "projects": [
+        "src/Nancy/Nancy.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Authentication.Basic",
+      "kind": "package",
+      "path": "src/Nancy.Authentication.Basic",
+      "projects": [
+        "src/Nancy.Authentication.Basic/Nancy.Authentication.Basic.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Authentication.Forms",
+      "kind": "package",
+      "path": "src/Nancy.Authentication.Forms",
+      "projects": [
+        "src/Nancy.Authentication.Forms/Nancy.Authentication.Forms.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Authentication.Stateless",
+      "kind": "package",
+      "path": "src/Nancy.Authentication.Stateless",
+      "projects": [
+        "src/Nancy.Authentication.Stateless/Nancy.Authentication.Stateless.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Embedded",
+      "kind": "package",
+      "path": "src/Nancy.Embedded",
+      "projects": [
+        "src/Nancy.Embedded/Nancy.Embedded.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Encryption.MachineKey",
+      "kind": "package",
+      "path": "src/Nancy.Encryption.MachineKey",
+      "projects": [
+        "src/Nancy.Encryption.MachineKey/Nancy.Encryption.MachineKey.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Hosting.Aspnet",
+      "kind": "package",
+      "path": "src/Nancy.Hosting.Aspnet",
+      "projects": [
+        "src/Nancy.Hosting.Aspnet/Nancy.Hosting.Aspnet.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Hosting.Self",
+      "kind": "package",
+      "path": "src/Nancy.Hosting.Self",
+      "projects": [
+        "src/Nancy.Hosting.Self/Nancy.Hosting.Self.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Metadata.Modules",
+      "kind": "package",
+      "path": "src/Nancy.Metadata.Modules",
+      "projects": [
+        "src/Nancy.Metadata.Modules/Nancy.Metadata.Modules.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Owin",
+      "kind": "package",
+      "path": "src/Nancy.Owin",
+      "projects": [
+        "src/Nancy.Owin/Nancy.Owin.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Testing",
+      "kind": "package",
+      "path": "src/Nancy.Testing",
+      "projects": [
+        "src/Nancy.Testing/Nancy.Testing.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Validation.DataAnnotations",
+      "kind": "package",
+      "path": "src/Nancy.Validation.DataAnnotations",
+      "projects": [
+        "src/Nancy.Validation.DataAnnotations/Nancy.Validation.DataAnnotations.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Validation.FluentValidation",
+      "kind": "package",
+      "path": "src/Nancy.Validation.FluentValidation",
+      "projects": [
+        "src/Nancy.Validation.FluentValidation/Nancy.Validation.FluentValidation.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.ViewEngines.DotLiquid",
+      "kind": "package",
+      "path": "src/Nancy.ViewEngines.DotLiquid",
+      "projects": [
+        "src/Nancy.ViewEngines.DotLiquid/Nancy.ViewEngines.DotLiquid.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.ViewEngines.Markdown",
+      "kind": "package",
+      "path": "src/Nancy.ViewEngines.Markdown",
+      "projects": [
+        "src/Nancy.ViewEngines.Markdown/Nancy.ViewEngines.Markdown.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.ViewEngines.Nustache",
+      "kind": "package",
+      "path": "src/Nancy.ViewEngines.Nustache",
+      "projects": [
+        "src/Nancy.ViewEngines.Nustache/Nancy.ViewEngines.Nustache.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.ViewEngines.Razor",
+      "kind": "package",
+      "path": "src/Nancy.ViewEngines.Razor",
+      "projects": [
+        "src/Nancy.ViewEngines.Razor/Nancy.ViewEngines.Razor.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.ViewEngines.Razor.BuildProviders",
+      "kind": "package",
+      "path": "src/Nancy.ViewEngines.Razor.BuildProviders",
+      "projects": [
+        "src/Nancy.ViewEngines.Razor.BuildProviders/Nancy.ViewEngines.Razor.BuildProviders.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.ViewEngines.Spark",
+      "kind": "package",
+      "path": "src/Nancy.ViewEngines.Spark",
+      "projects": [
+        "src/Nancy.ViewEngines.Spark/Nancy.ViewEngines.Spark.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.Authentication.Basic.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Authentication.Basic.Tests",
+      "projects": [
+        "test/Nancy.Authentication.Basic.Tests/Nancy.Authentication.Basic.Tests.csproj"
+      ],
+      "fixtures": 2
+    },
+    {
+      "name": "Nancy.Authentication.Forms.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Authentication.Forms.Tests",
+      "projects": [
+        "test/Nancy.Authentication.Forms.Tests/Nancy.Authentication.Forms.Tests.csproj"
+      ],
+      "fixtures": 2
+    },
+    {
+      "name": "Nancy.Embedded.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Embedded.Tests",
+      "projects": [
+        "test/Nancy.Embedded.Tests/Nancy.Embedded.Tests.csproj"
+      ],
+      "fixtures": 1
+    },
+    {
+      "name": "Nancy.Encryption.MachineKey.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Encryption.MachineKey.Tests",
+      "projects": [
+        "test/Nancy.Encryption.MachineKey.Tests/Nancy.Encryption.MachineKey.Tests.csproj"
+      ],
+      "fixtures": 2
+    },
+    {
+      "name": "Nancy.Hosting.Aspnet.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Hosting.Aspnet.Tests",
+      "projects": [
+        "test/Nancy.Hosting.Aspnet.Tests/Nancy.Hosting.Aspnet.Tests.csproj"
+      ],
+      "fixtures": 1
+    },
+    {
+      "name": "Nancy.Hosting.Self.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Hosting.Self.Tests",
+      "projects": [
+        "test/Nancy.Hosting.Self.Tests/Nancy.Hosting.Self.Tests.csproj"
+      ],
+      "fixtures": 3
+    },
+    {
+      "name": "Nancy.Metadata.Modules.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Metadata.Modules.Tests",
+      "projects": [
+        "test/Nancy.Metadata.Modules.Tests/Nancy.Metadata.Modules.Tests.csproj"
+      ],
+      "fixtures": 3
+    },
+    {
+      "name": "Nancy.Owin.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Owin.Tests",
+      "projects": [
+        "test/Nancy.Owin.Tests/Nancy.Owin.Tests.csproj"
+      ],
+      "fixtures": 1
+    },
+    {
+      "name": "Nancy.Testing.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Testing.Tests",
+      "projects": [
+        "test/Nancy.Testing.Tests/Nancy.Testing.Tests.csproj"
+      ],
+      "fixtures": 8
+    },
+    {
+      "name": "Nancy.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Tests",
+      "projects": [
+        "test/Nancy.Tests/Nancy.Tests.csproj"
+      ],
+      "fixtures": 133
+    },
+    {
+      "name": "Nancy.Tests.Functional",
+      "kind": "tests",
+      "path": "test/Nancy.Tests.Functional",
+      "projects": [
+        "test/Nancy.Tests.Functional/Nancy.Tests.Functional.csproj"
+      ],
+      "fixtures": 5
+    },
+    {
+      "name": "Nancy.Validation.DataAnnotations.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Validation.DataAnnotations.Tests",
+      "projects": [
+        "test/Nancy.Validation.DataAnnotations.Tests/Nancy.Validation.DataAnnotations.Tests.csproj"
+      ],
+      "fixtures": 4
+    },
+    {
+      "name": "Nancy.Validation.FluentValidation.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.Validation.FluentValidation.Tests",
+      "projects": [
+        "test/Nancy.Validation.FluentValidation.Tests/Nancy.Validation.FluentValidation.Tests.csproj"
+      ],
+      "fixtures": 3
+    },
+    {
+      "name": "Nancy.ViewEngines.DotLiquid.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.ViewEngines.DotLiquid.Tests",
+      "projects": [
+        "test/Nancy.ViewEngines.DotLiquid.Tests/Nancy.ViewEngines.DotLiquid.Tests.csproj"
+      ],
+      "fixtures": 4
+    },
+    {
+      "name": "Nancy.ViewEngines.Markdown.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.ViewEngines.Markdown.Tests",
+      "projects": [
+        "test/Nancy.ViewEngines.Markdown.Tests/Nancy.ViewEngines.Markdown.Tests.csproj"
+      ],
+      "fixtures": 2
+    },
+    {
+      "name": "Nancy.ViewEngines.Razor.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.ViewEngines.Razor.Tests",
+      "projects": [
+        "test/Nancy.ViewEngines.Razor.Tests/Nancy.ViewEngines.Razor.Tests.csproj"
+      ],
+      "fixtures": 2
+    },
+    {
+      "name": "Nancy.ViewEngines.Razor.Tests.Models",
+      "kind": "tests",
+      "path": "test/Nancy.ViewEngines.Razor.Tests.Models",
+      "projects": [
+        "test/Nancy.ViewEngines.Razor.Tests.Models/Nancy.ViewEngines.Razor.Tests.Models.csproj"
+      ],
+      "fixtures": 0
+    },
+    {
+      "name": "Nancy.ViewEngines.Spark.Tests",
+      "kind": "tests",
+      "path": "test/Nancy.ViewEngines.Spark.Tests",
+      "projects": [
+        "test/Nancy.ViewEngines.Spark.Tests/Nancy.ViewEngines.Spark.Tests.csproj"
+      ],
+      "fixtures": 2
+    }
+  ],
+  "features": [
+    {
+      "id": "baseline",
+      "title": "Specify Nancy 2.x behavior and maintain a feature-to-test parity matrix",
+      "issue": 3,
+      "owner": "foundation",
+      "status": "implemented",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
+        "https://github.com/NancyFx/Nancy/wiki/Documentation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test"
+      ],
+      "packages": [],
+      "contract": [
+        "Pin Nancy v2.0.0 (dbdbe9428caea06c17d34a507c9216fe35abadc4) as the reference and inventory its core, shipped packages and test projects",
+        "Include inherited 1.x features still present in 2.x and additions in 2.x; exclude features removed before that release",
+        "Record observable behavior, Rust API equivalents, deliberate differences and ownership; reconcile wiki examples against tagged source and tests, rather than using old syntax as a specification"
+      ],
+      "test_scenarios": [
+        "Give every matrix row a source reference, implementing issue and executable test target",
+        "Define representative golden request/response scenarios, including rejected requests and failure paths",
+        "Validate that the inventory includes every shipped 2.x package; use the source inventory when wiki pages are incomplete"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "baseline"
+      ],
+      "behavior_tests": [
+        "tests/conformance.rs",
+        "tests/test_parity.py"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "conformance"
+        ],
+        [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_parity.py"
+        ]
+      ]
+    },
+    {
+      "id": "app",
+      "title": "Expose a reusable Tower application service",
+      "issue": 4,
+      "owner": "foundation",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/INancyEngine.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyEngine.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Introduce the smallest reusable application builder and service boundary over standard HTTP request/response types",
+        "Keep application dispatch independent of sockets and retain the existing hello-world example",
+        "Specify service cloning, readiness, error types and Send/Sync requirements so ordinary Tower middleware composes correctly"
+      ],
+      "test_scenarios": [
+        "Dispatch hello world through the public service with no listening socket",
+        "Exercise clones, readiness and a failing middleware service",
+        "Compile and run an example with a real Tower layer around the application"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "app"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "context",
+      "title": "Implement request context and typed parameter access",
+      "issue": 5,
+      "owner": "foundation",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Taking-a-look-at-the-DynamicDictionary",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyContext.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Request.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Url.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide request metadata, resolved route, response state and per-request extension storage",
+        "Offer a Rust equivalent of DynamicDictionary with explicit missing, null, conversion and multivalue behavior",
+        "Preserve raw URL/query information separately from decoded values and prevent state leaking between requests"
+      ],
+      "test_scenarios": [
+        "Cover absent, empty, malformed, repeated and Unicode values with conversion errors",
+        "Run simultaneous requests carrying different extension values",
+        "Assert URL escaping and query parsing do not double-decode input"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "context"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "response",
+      "title": "Define response conversion and HTTP metadata contracts",
+      "issue": 6,
+      "owner": "foundation",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Response.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ResponseExtensions.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/HttpLinkBuilder.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Url.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support ergonomic text, bytes, empty/status and explicit response results without changing their wire semantics",
+        "Define header, content-type, status and repeated-header behavior and a fallible conversion path",
+        "Add URL/path expansion and HTTP link builders with application-base awareness"
+      ],
+      "test_scenarios": [
+        "Assert status, exact bytes, content type, custom and repeated headers",
+        "Exercise invalid status/header data and empty-body statuses",
+        "Check relative/base-prefixed URLs and link escaping using golden examples"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "response"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "browser",
+      "title": "Build an in-memory application testing client",
+      "issue": 7,
+      "owner": "testing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Testing-your-application",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Testing",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Testing.Tests"
+      ],
+      "packages": [
+        "Nancy.Testing"
+      ],
+      "contract": [
+        "Provide a request builder and response assertions usable against the complete application service",
+        "Configure headers, query, body, cookies, secure scheme and dependency overrides without network access",
+        "Keep integration tests deterministic and usable by downstream NancyRX applications"
+      ],
+      "test_scenarios": [
+        "Verify each request builder input reaches the application unchanged",
+        "Cover successful responses, errors, missing routes and dependency overrides",
+        "Add a documented downstream-style test that uses only public APIs"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "browser"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "modules",
+      "title": "Register modules and reusable extension catalogs",
+      "issue": 8,
+      "owner": "foundation",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Exploring-the-nancy-module",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/INancyModuleCatalog.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/DefaultTypeCatalog.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide module identity, base path, route collection and a factory for request-time module state",
+        "Replace assembly scanning with explicit, ergonomic Rust registration and stable overrides",
+        "Support modules and extensions exported by another crate; document deterministic ordering and startup validation"
+      ],
+      "test_scenarios": [
+        "Register multiple modules, external-crate fixtures and shared path prefixes",
+        "Reject duplicate identities and invalid module declarations with actionable errors",
+        "Verify registration runs once and mutable request state is not shared accidentally"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "modules"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "routes",
+      "title": "Implement module-scoped literal routes and HTTP verbs",
+      "issue": 9,
+      "owner": "routing",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Define low-ceremony method/path/handler registration following Nancy 2.x method-based routing concepts",
+        "Support GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS and compose module base paths",
+        "Produce correct not-found and method-not-allowed outcomes across modules"
+      ],
+      "test_scenarios": [
+        "Exercise every supported verb at root and non-root module paths",
+        "Cover path match with wrong verb, unknown path and query strings on a matching path",
+        "Keep the original hello-world behavior as a regression test"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "routes"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "captures",
+      "title": "Capture route parameters and decode paths safely",
+      "issue": 10,
+      "owner": "routing",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/CaptureNode.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Implement named capture segments and access through the request context",
+        "Specify segment splitting, percent decoding, encoded slash behavior and Unicode",
+        "Retain original path data for diagnostics and error messages"
+      ],
+      "test_scenarios": [
+        "Test multiple parameters, empty segments, Unicode and escaped characters",
+        "Reject malformed percent encoding and verify encoded separators do not change routing unexpectedly",
+        "Property-test capture extraction and URL round trips"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "captures"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "optional",
+      "title": "Support optional route captures and default values",
+      "issue": 11,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/OptionalCaptureNode.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/CaptureNodeWithDefaultValue.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Implement optional captures and their default-value syntax from Nancy 2.x",
+        "Define omitted versus empty captures and interactions with module prefixes and following segments",
+        "Validate ambiguous or malformed declarations during application construction"
+      ],
+      "test_scenarios": [
+        "Cover provided, omitted, empty and defaulted values",
+        "Test optional captures next to literals and other captures",
+        "Reject invalid optional/default syntax and lock selection behavior with golden cases"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "optional"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "greedy",
+      "title": "Implement greedy route captures",
+      "issue": 12,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/GreedyCaptureNode.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support wildcard captures spanning path segments, including documented trailing-literal cases",
+        "Preserve capture content and distinguish ordinary and greedy captures",
+        "Define empty captures and conflict resolution with more specific routes"
+      ],
+      "test_scenarios": [
+        "Cover zero, one and many captured segments and suffix literals",
+        "Exercise encoded separators and Unicode paths",
+        "Verify literal and constrained alternatives win according to the routing specification"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "greedy"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "regex",
+      "title": "Implement regex and composite route segments",
+      "issue": 13,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/RegExNode.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/GreedyRegExCaptureNode.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/CaptureNodeWithMultipleParameters.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support named regex captures, noncapturing matches, mixed literal/capture segments and greedy regex patterns",
+        "Define the Rust regex dialect boundary and actionable errors for unsupported .NET constructs",
+        "Compile patterns at startup and bound matching work for untrusted paths"
+      ],
+      "test_scenarios": [
+        "Exercise named captures, file.extension patterns, multiple captures and whole-path regex cases",
+        "Reject invalid patterns and unsupported syntax deterministically",
+        "Include adversarial long-path and pattern tests and cross-check selected 2.x fixtures"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "regex"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "constraints",
+      "title": "Implement built-in and custom route constraints",
+      "issue": 14,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Constraints",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Routing"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Cover the 2.x constraint inventory: int, long, decimal, guid, bool, alpha, datetime and formatted datetime, min, max, range, minlength, maxlength, length and version",
+        "Allow parameterized user constraints returning typed matched values",
+        "Document culture, overflow and interval boundary semantics against 2.x fixtures"
+      ],
+      "test_scenarios": [
+        "Use table-driven positive, negative and boundary cases for every built-in constraint",
+        "Cover overflow, invalid constraint arguments, Unicode length and date formats",
+        "Verify a custom constraint changes route selection and propagates its converted value"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "constraints"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "selection",
+      "title": "Specify route scoring, predicates and ambiguity handling",
+      "issue": 15,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/DefaultRouteResolver.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Routing/ConstraintNodeRouteScoringFixture.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Implement 2.x specificity scoring and context-based route conditions",
+        "Define stable tie handling across modules and preserve declared order where required",
+        "Avoid running nonselected handlers and expose useful ambiguity diagnostics"
+      ],
+      "test_scenarios": [
+        "Reproduce literal/capture/constraint/greedy conflicts from Nancy 2.x test cases",
+        "Exercise true, false and failing route predicates",
+        "Assert results are stable across application rebuilds and module registrations"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "selection"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "methods",
+      "title": "Implement automatic HEAD, OPTIONS and Allow behavior",
+      "issue": 16,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/HeadResponse.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/OptionsRoute.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/MethodNotAllowedRoute.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Match Nancy 2.x automatic HEAD handling for GET routes and configurable explicit HEAD routing",
+        "Generate OPTIONS and method-not-allowed responses with the correct method set",
+        "Suppress response bodies for HEAD while preserving appropriate headers and status"
+      ],
+      "test_scenarios": [
+        "Compare GET and HEAD metadata and ensure no HEAD body is emitted",
+        "Exercise explicit HEAD overrides and routes declaring different method sets",
+        "Verify OPTIONS and 405 Allow headers across multiple modules"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "methods"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "routeconfig",
+      "title": "Expose routing configuration and replaceable resolver components",
+      "issue": 17,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/RouteConfiguration.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/IRouteResolver.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/RouteCache.cs",
+        "https://github.com/NancyFx/Nancy/wiki/Configuration-API-%28Draft%29"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Implement route case-sensitivity and path-normalization settings from the 2.x configuration surface",
+        "Provide public resolver/matcher extension points and startup-built route caches",
+        "Specify cache identity, invalidation and immutable application configuration"
+      ],
+      "test_scenarios": [
+        "Exercise case policy, trailing slashes and application base paths",
+        "Plug in a custom resolver without bypassing context or pipelines",
+        "Assert route caches do not leak between independently configured applications"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "routeconfig"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "metadata",
+      "title": "Implement route descriptions and metadata modules",
+      "issue": 18,
+      "owner": "routing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Metadata.Modules",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/RouteDescription.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/RouteMetadata.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Metadata.Modules.Tests"
+      ],
+      "packages": [
+        "Nancy",
+        "Nancy.Metadata.Modules"
+      ],
+      "contract": [
+        "Expose method, pattern, module and user metadata for resolved routes",
+        "Implement the behavior of the Nancy.Metadata.Modules extension using Rust registration",
+        "Make metadata available to diagnostics, tests and instrumentation without invoking handlers"
+      ],
+      "test_scenarios": [
+        "Register metadata for matching and nonmatching routes and verify lookup results",
+        "Cover conflicting metadata registrations and module prefixes",
+        "Assert instrumentation sees route templates rather than unbounded concrete paths"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "metadata"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "config",
+      "title": "Implement the Nancy 2.x configuration environment",
+      "issue": 19,
+      "owner": "lifecycle",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Configuration-API-%28Draft%29",
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Configuration"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide typed immutable component configuration, user overrides and default providers",
+        "Cover JSON, XML, views, routing, tracing, diagnostics and custom configuration categories without legacy global StaticConfiguration APIs",
+        "Validate configuration at build time and define missing/duplicate key behavior"
+      ],
+      "test_scenarios": [
+        "Test defaults, overrides, duplicate keys, missing values and custom component configuration",
+        "Build two applications with conflicting settings and verify isolation",
+        "Assert invalid configuration fails before requests are accepted"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "config"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "bootstrap",
+      "title": "Implement startup hooks and application/request lifetimes",
+      "issue": 20,
+      "owner": "lifecycle",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Lifecycle-of-a-Nancy-Application",
+        "https://github.com/NancyFx/Nancy/wiki/Bootstrapping-nancy",
+        "https://github.com/NancyFx/Nancy/wiki/Writing-a-nancy-bootstrapper",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Bootstrapper"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Define initialization, application startup, request startup and teardown ordering",
+        "Build extension catalogs and caches once and expose configuration override points",
+        "Guarantee shutdown/disposal behavior when startup partially fails"
+      ],
+      "test_scenarios": [
+        "Record and assert lifecycle event order and exactly-once application startup",
+        "Cover initialization errors and cleanup after partially constructed applications",
+        "Verify request startup occurs for the intended lifecycle paths"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "bootstrap"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "state",
+      "title": "Provide application state, request state and dependency factories",
+      "issue": 21,
+      "owner": "lifecycle",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Bootstrapping-nancy",
+        "https://github.com/NancyFx/Nancy/wiki/Container-Support",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Bootstrapper"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Implement application-singleton, per-request and transient state/dependency semantics",
+        "Supply module factories and explicit overrides as Rust equivalents of bootstrapper/container customization",
+        "Support third-party resolver adapters without forcing a particular DI container"
+      ],
+      "test_scenarios": [
+        "Compare dependency identities across requests and within one request",
+        "Exercise constructor/factory errors, overrides and drop ordering",
+        "Run concurrent requests proving isolation of request-scoped values"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "state"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "globalhooks",
+      "title": "Implement application Before, After and OnError pipelines",
+      "issue": 22,
+      "owner": "lifecycle",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/The-Application-Before%2C-After-and-OnError-pipelines",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NamedPipelineBase.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyEngine.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Add ordered named application hooks with insertion, removal and replacement",
+        "Support before-hook short circuits, after-hook response mutation and error-to-response handling",
+        "Publish a precise lifecycle trace including static responses, routing failures and error handlers"
+      ],
+      "test_scenarios": [
+        "Assert hook ordering on success, 404, 405, short circuit and error paths",
+        "Ensure skipped route handlers never execute after a before response",
+        "Test hook registration changes and failures inside before, after and error hooks"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "globalhooks"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "modulehooks",
+      "title": "Implement module hooks and Tower layer interoperability",
+      "issue": 23,
+      "owner": "lifecycle",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/The-before-and-after-module-hooks",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyModule.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/DefaultRequestDispatcher.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide module-scoped before/after hooks and scoped middleware composition",
+        "Define ordering relative to global hooks, route selection and dependency resolution",
+        "Retain ordinary Tower layers as supported extension points around the application and individual modules"
+      ],
+      "test_scenarios": [
+        "Record global/module/handler/Tower event order",
+        "Cover module short circuit, response mutation and module errors",
+        "Verify one module's hooks never run for a different module"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "modulehooks"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "errors",
+      "title": "Implement status handlers and safe application error responses",
+      "issue": 24,
+      "owner": "lifecycle",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Generating-a-custom-error-page",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/IStatusCodeHandler.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ErrorHandling",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/RequestExecutionException.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide replaceable status-code handlers and custom error-page responses",
+        "Map handler, binding, rendering and pipeline failures through a documented error contract",
+        "Separate development traces from production-safe responses and prevent recursive error rendering"
+      ],
+      "test_scenarios": [
+        "Cover custom 404/405/500 handlers and failures in the error handler itself",
+        "Assert internal details and secrets are absent from production responses",
+        "Verify custom error rendering works in release builds and preserves intentional responses"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "errors"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "async",
+      "title": "Implement async hooks, cancellation and readiness propagation",
+      "issue": 25,
+      "owner": "lifecycle",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Async",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/AsyncNamedPipelineBase.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/DefaultRouteInvoker.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support async route and pipeline functions through the same public contracts",
+        "Propagate cancellation and timeouts through request context and downstream services",
+        "Define Tower readiness, overload and cancellation cleanup semantics without blocking the executor"
+      ],
+      "test_scenarios": [
+        "Use deterministic synchronization to test cancellation during a route and a hook",
+        "Exercise pending readiness, service errors and timeout cleanup",
+        "Verify cancelled requests release request-scoped resources and do not corrupt concurrent requests"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "async"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "queryform",
+      "title": "Bind route, query and URL-encoded form values to typed models",
+      "issue": 26,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Model-binding",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/HttpMultipart.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Bind named route values, query parameters and URL-encoded fields with a documented precedence",
+        "Support repeated keys, nested values, lists, indexed bracket/underscore collection forms and primitive conversions",
+        "Preserve missing versus empty values and return field-specific errors"
+      ],
+      "test_scenarios": [
+        "Exercise precedence conflicts across sources and checkbox/boolean behavior",
+        "Cover nested models, repeated lists, both indexed form styles and empty values",
+        "Test invalid UTF-8/encoding, numeric overflow and per-field conversion failures"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "queryform"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "jsonbind",
+      "title": "Implement JSON body deserialization and limits",
+      "issue": 27,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Model-binding",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding/DefaultBodyDeserializers",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Json"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Select JSON deserialization for the media types and structured suffixes supported by 2.x",
+        "Bind nested models, collections, primitives and custom converted values",
+        "Configure payload limits and return useful malformed/unsupported payload errors"
+      ],
+      "test_scenarios": [
+        "Cover application/json, text/json, vendor +json and charset parameters",
+        "Test malformed/truncated data, empty/null bodies, depth and byte limits",
+        "Check body consumption and error mapping through a complete application request"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "jsonbind"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "xmlbind",
+      "title": "Implement XML body deserialization and limits",
+      "issue": 28,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Model-binding",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Xml",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding/DefaultBodyDeserializers"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support XML and +xml media types and a typed mapping documented against the 2.x serializer contracts",
+        "Define names, attributes, collections and custom conversion boundaries",
+        "Reject unsafe entity expansion and enforce byte/depth limits"
+      ],
+      "test_scenarios": [
+        "Round-trip representative nested models and collections",
+        "Exercise media-type selection, namespaces, malformed/truncated documents and missing fields",
+        "Test external entities and expansion payloads cannot read files or perform network access"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "xmlbind"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "multipart",
+      "title": "Implement multipart forms and uploaded-file streams",
+      "issue": 29,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/The-root-path",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/HttpFile.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/HttpMultipart.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/HttpMultipartFixture.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Parse multipart fields and expose uploaded filenames, content type and readable bodies",
+        "Support nonseekable inputs and define buffering/spooling, ownership and cleanup",
+        "Enforce aggregate, part-count and per-file limits without trusting client filenames"
+      ],
+      "test_scenarios": [
+        "Test multiple files and repeated fields, binary payloads and chunked input",
+        "Cover missing/quoted boundaries, truncated parts and oversized uploads",
+        "Assert cancellation cleans temporary resources and filenames cannot escape upload directories"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "multipart"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "bindpolicy",
+      "title": "Implement BindTo, binding policies and overposting protection",
+      "issue": 30,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Model-binding",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding/BindingConfig.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding/DefaultBinder.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support binding into existing models with explicit overwrite/no-overwrite policies",
+        "Implement body-only, ignore-errors and field exclusion behavior using typed Rust configuration",
+        "Define partial update semantics and protect server-owned fields in nested models and collections"
+      ],
+      "test_scenarios": [
+        "Test body-only without a body, prepopulated fields and no-overwrite behavior",
+        "Assert excluded fields stay untouched across every enabled input source",
+        "Cover partial errors, nested exclusions and collections without silent data loss"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "bindpolicy"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "custombind",
+      "title": "Expose custom binders, field-name converters and deserializers",
+      "issue": 31,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Extending-Serialization-with-Converters",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding/DefaultFieldNameConverter.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide registration and selection contracts for model binders, body deserializers and value converters",
+        "Support aliases/naming conventions and deterministic user-over-default precedence",
+        "Preserve request state and clear errors when no binder can handle a model/media type"
+      ],
+      "test_scenarios": [
+        "Use a custom model binder, custom media type and field alias in downstream-style tests",
+        "Cover competing registrations, missing binders and converter errors",
+        "Assert built-in behavior remains unchanged when an unrelated extension is registered"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "custombind"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "validation",
+      "title": "Implement validation contracts and bind-and-validate helpers",
+      "issue": 32,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-and-Validation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Validation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Validation"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Define validator registration, composed validators, field-level validation results and bind/validate convenience methods",
+        "Support multiple errors, model-level errors, custom messages and localization hooks",
+        "Return structured client failures without invoking the protected business handler on invalid input"
+      ],
+      "test_scenarios": [
+        "Test valid/invalid models, multiple validators and missing validator behavior",
+        "Verify invalid input cannot execute handler side effects",
+        "Exercise custom messages, nested field paths and explicit versus combined binding/validation"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "validation"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "validationadapters",
+      "title": "Provide equivalents of DataAnnotations and FluentValidation integrations",
+      "issue": 33,
+      "owner": "binding",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Validation.DataAnnotations",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Validation.FluentValidation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Validation.DataAnnotations.Tests",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Validation.FluentValidation.Tests"
+      ],
+      "packages": [
+        "Nancy.Validation.DataAnnotations",
+        "Nancy.Validation.FluentValidation"
+      ],
+      "contract": [
+        "Offer declarative field validation and composable fluent/custom rules matching the roles of both shipped 2.x integrations",
+        "Keep the core validator contract independent of a specific Rust validation library",
+        "Register validators from another crate explicitly and document migration of common Nancy rules"
+      ],
+      "test_scenarios": [
+        "Port representative required, length, range and composed-rule scenarios from both package test suites",
+        "Verify nested models, custom rules and multiple failures",
+        "Test external-crate registration and documented missing-validator diagnostics"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "validationadapters"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "formatters",
+      "title": "Implement text, HTML, JSON, XML, redirect and attachment formatters",
+      "issue": 34,
+      "owner": "responses",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/FormatterExtensions.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ResponseExtensions.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Add explicit response helpers equivalent to the 2.x formatter and response extensions",
+        "Support content types, text encodings, redirect variants, attachment filenames and status/header overrides",
+        "Bypass automatic negotiation for explicitly constructed responses"
+      ],
+      "test_scenarios": [
+        "Assert exact bytes, charset, status and headers for each formatter",
+        "Round-trip JSON/XML representative data and cover serialization failures",
+        "Test relative redirects, attachment filename escaping and precedence of explicit response metadata"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "formatters"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "serializers",
+      "title": "Expose serializer factories and custom representation converters",
+      "issue": 35,
+      "owner": "responses",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Extending-Serialization-with-Converters",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ISerializerFactory.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/IObjectSerializer.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide serializer selection and custom structured/primitive conversion hooks",
+        "Define naming, dates, null values, enums, collections and configuration overrides",
+        "Share supported conversions between response formatting and body binding where their contracts permit"
+      ],
+      "test_scenarios": [
+        "Round-trip custom date and value-object representations",
+        "Cover serializer selection, user overrides and recursive model failures",
+        "Compare wire-format fixtures against the pinned 2.x serializer behavior and document chosen Rust differences"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "serializers"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "negotiation",
+      "title": "Implement Accept negotiation and response processors",
+      "issue": 36,
+      "owner": "responses",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Content-Negotiation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/Negotiation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Responses/Negotiation"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide model/media matching response processors and select by 2.x processor precedence",
+        "Implement media ranges, quality values, wildcards and supported structured suffixes",
+        "Return the specified fallback or 406 response and emit correct Vary/Link metadata"
+      ],
+      "test_scenarios": [
+        "Use table-driven competing Accept/model cases including q=0, wildcards and vendor types",
+        "Cover malformed/missing Accept, equal matches, unsupported models and no acceptable representation",
+        "Assert explicit responses bypass processors and caches receive the right Vary headers"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "negotiation"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "negotiatebuilder",
+      "title": "Add per-route negotiation controls",
+      "issue": 37,
+      "owner": "responses",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Content-Negotiation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NegotiatorExtensions.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/Negotiation/NegotiationContext.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support default and media-specific models, named views, allowed media ranges and full negotiation",
+        "Apply explicit status and response headers after representation selection",
+        "Define a low-ceremony Rust builder without erasing error or ownership behavior"
+      ],
+      "test_scenarios": [
+        "Exercise every control alone and in combination",
+        "Verify media-specific fallback, restrictive allowed ranges and explicit header/status precedence",
+        "Test errors from a selected processor reach the application error pipeline"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "negotiatebuilder"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "extensionnegotiation",
+      "title": "Implement extension mappings and Accept coercion conventions",
+      "issue": 38,
+      "owner": "responses",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Content-Negotiation",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Conventions",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/Negotiation"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support processor-defined URL extensions and restore normal routing if extension-based resolution fails",
+        "Provide configurable blank-header/browser/HTML coercion conventions retained in 2.x",
+        "Keep original request data for diagnostics and define extension/coercion precedence"
+      ],
+      "test_scenarios": [
+        "Compare /resource.json and Accept-based requests",
+        "Cover literal filenames, unmatched stripped routes and unknown extensions",
+        "Verify enabled/disabled/custom coercions and headers with explicit quality exclusions"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "extensionnegotiation"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "streaming",
+      "title": "Implement streamed, file and materialized response bodies",
+      "issue": 39,
+      "owner": "responses",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/StreamResponse.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/GenericFileResponse.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/MaterialisingResponse.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide owned stream/factory responses, lazy file opening and buffered materialization when requested",
+        "Propagate backpressure and define content-length/chunked and failure-before/after-headers behavior",
+        "Release body resources on completion, disconnect and cancellation"
+      ],
+      "test_scenarios": [
+        "Stream multiple chunks through the real HTTP adapter and verify exact bytes",
+        "Exercise missing files, read failures, early disconnect and cancellation",
+        "Verify large responses stay bounded in memory and HEAD does not consume a stream unnecessarily"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "streaming"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "httphelpers",
+      "title": "Implement caching helpers and opt-in JSONP responses",
+      "issue": 40,
+      "owner": "responses",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Helpers/CacheHelpers.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Jsonp.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/JsonpApplicationStartup.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Helpers/CacheHelpersFixture.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Port the 2.x cache helper contracts for conditional requests and cache-control metadata",
+        "Provide the retained JSONP feature as an explicitly enabled integration with validated callback names",
+        "Document which response types and methods are eligible for caching and callback wrapping"
+      ],
+      "test_scenarios": [
+        "Test matching/nonmatching validators and bodyless conditional responses",
+        "Test valid and malicious JSONP callback inputs and opt-in boundaries",
+        "Verify JSONP/content-type/cache headers cannot corrupt an explicit response"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "httphelpers"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "viewcontract",
+      "title": "Implement view rendering and engine extension contracts",
+      "issue": 41,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/View-engines",
+        "https://github.com/NancyFx/Nancy/wiki/Implementing-a-View-Engine",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide view model/render context, engine registration, initialization and result conversion",
+        "Keep engine-level shared caches free of request-specific state",
+        "Integrate explicit views and negotiated HTML responses through the same rendering pipeline"
+      ],
+      "test_scenarios": [
+        "Register a minimal custom engine and render it explicitly and through negotiation",
+        "Verify engine initialization, failures and concurrent request isolation",
+        "Exercise missing/unsupported engines and assert error response behavior"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "viewcontract"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "viewlocations",
+      "title": "Implement view discovery, location conventions and caches",
+      "issue": 42,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/View-location-conventions",
+        "https://github.com/NancyFx/Nancy/wiki/View-engines",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines",
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-Testing-View-Location"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support root, Views, module-path and module-name conventions, explicit extensions and model-derived names",
+        "Provide filesystem and resource location providers and deterministic ambiguity handling",
+        "Define lookup/compile cache lifetime and missing-view diagnostics"
+      ],
+      "test_scenarios": [
+        "Port each default location convention and CustomerModel-to-Customer inference case",
+        "Test duplicate names across extensions, explicit paths and missing views",
+        "Ensure caches do not leak models/cultures between requests or applications"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "viewlocations"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "ssvebasic",
+      "title": "Implement SSVE values, loops and conditionals",
+      "issue": 43,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/The-Super-Simple-View-Engine",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support the retained SSVE variable/current lookups, nested property access, iterators, boolean and implicit collection conditionals",
+        "Implement optional delimiters, HTML encoding and defined missing-property behavior",
+        "Match 2.x supported nesting boundaries rather than inventing template code execution"
+      ],
+      "test_scenarios": [
+        "Build golden templates for every SSVE construct and combination supported by 2.x",
+        "Cover missing/null properties, empty collections and unsupported nesting",
+        "Test encoding and malformed/unclosed directives with hostile input values"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "ssvebasic"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "ssvecomposition",
+      "title": "Implement SSVE partials, layouts, sections and extensions",
+      "issue": 44,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/The-Super-Simple-View-Engine",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support partial model propagation, master pages/sections and application path expansion",
+        "Provide custom SSVE extension hooks and anti-forgery token rendering integration points",
+        "Bound recursive includes and keep rendered tokens/request state out of shared caches"
+      ],
+      "test_scenarios": [
+        "Render partials, layouts and sections with independent and inherited models",
+        "Cover missing sections/partials, recursive includes and base-path expansion",
+        "Test custom extensions and per-request anti-forgery integration with fixtures before the security provider lands"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "ssvecomposition"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "razor",
+      "title": "Provide the Rust equivalent of the Nancy Razor integration",
+      "issue": 45,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Razor-View-Engine",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Razor",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.ViewEngines.Razor.Tests"
+      ],
+      "packages": [
+        "Nancy.ViewEngines.Razor"
+      ],
+      "contract": [
+        "Specify and implement a Razor-family adapter for typed models, layouts, sections, partials, helpers, encoding and localization hooks",
+        "Document how Rust templates replace C#/Roslyn execution; separate observable view behavior from .NET syntax/runtime compatibility",
+        "Keep engine-specific configuration and caching behind the public view contract"
+      ],
+      "test_scenarios": [
+        "Port representative rendered-output fixtures from Nancy.ViewEngines.Razor.Tests",
+        "Exercise layout/partial selection, escaping, invalid templates and helper failures",
+        "Compile and run a migrated example using the public adapter and per-request models"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "razor"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "markdown",
+      "title": "Implement the Markdown view-engine adapter",
+      "issue": 46,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Markdown"
+      ],
+      "packages": [
+        "Nancy.ViewEngines.Markdown"
+      ],
+      "contract": [
+        "Map the shipped 2.x Markdown view behavior into a pluggable Rust adapter",
+        "Cover model interpolation, layouts/partials and engine configuration according to tagged implementation",
+        "Make HTML handling and template caching explicit and request-safe"
+      ],
+      "test_scenarios": [
+        "Use rendered-output fixtures for paragraphs, links, code and model data",
+        "Cover raw HTML/escaping policy, missing templates and parse/render failures",
+        "Verify two requests cannot share model data through a cached template"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "markdown"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "liquid",
+      "title": "Implement the DotLiquid view-engine adapter",
+      "issue": 47,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.DotLiquid",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.ViewEngines.DotLiquid.Tests"
+      ],
+      "packages": [
+        "Nancy.ViewEngines.DotLiquid"
+      ],
+      "contract": [
+        "Provide Liquid-compatible model mapping, filters, tags and includes using the Nancy 2.x adapter as reference",
+        "Configure naming and member accessibility through the engine contract",
+        "Bound recursive includes/rendering and isolate per-request values"
+      ],
+      "test_scenarios": [
+        "Port representative tagged DotLiquid rendering/configuration fixtures",
+        "Cover custom filters, includes, missing variables and invalid syntax",
+        "Test untrusted templates cannot access arbitrary host state"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "liquid"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "mustache",
+      "title": "Implement the Nustache/Mustache view-engine adapter",
+      "issue": 48,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Nustache"
+      ],
+      "packages": [
+        "Nancy.ViewEngines.Nustache"
+      ],
+      "contract": [
+        "Support the behavior of Nancy's shipped Nustache adapter with a Mustache-compatible Rust engine",
+        "Define models, sections, inverted sections, partials, escaping and loader configuration",
+        "Keep compiled templates reusable without retaining request models"
+      ],
+      "test_scenarios": [
+        "Exercise interpolation, escaping, sections and partial resolution with golden outputs",
+        "Cover missing partials, malformed sections and empty/null collections",
+        "Verify rendering in parallel does not mix models"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "mustache"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "spark",
+      "title": "Provide the Rust equivalent of the Spark view integration",
+      "issue": 49,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Spark",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.ViewEngines.Spark.Tests"
+      ],
+      "packages": [
+        "Nancy.ViewEngines.Spark"
+      ],
+      "contract": [
+        "Inventory tagged Spark adapter semantics and implement their Rust view-engine equivalent",
+        "Cover layout/include/model/helper behavior and configuration supported by the 2.x integration",
+        "Document template syntax migration where the original depends on .NET code execution"
+      ],
+      "test_scenarios": [
+        "Port observable rendering and configuration scenarios from the Spark package tests",
+        "Cover missing templates, invalid layouts and model errors",
+        "Run a complete sample through the public view pipeline and verify output escaping"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "spark"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "precompiled",
+      "title": "Support precompiled templates and embedded view deployment",
+      "issue": 50,
+      "owner": "views",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Razor.BuildProviders",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Embedded",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/ResourceViewLocationProvider.cs"
+      ],
+      "packages": [
+        "Nancy",
+        "Nancy.Embedded",
+        "Nancy.ViewEngines.Razor.BuildProviders"
+      ],
+      "contract": [
+        "Provide a Rust build-time template path equivalent to the Razor.BuildProviders deployment role",
+        "Package templates and view metadata so applications run without source template files",
+        "Preserve diagnostics, engine registration and configurable root/provider behavior"
+      ],
+      "test_scenarios": [
+        "Build an example from a clean checkout and run it without its template source directory",
+        "Assert build-time syntax errors are actionable",
+        "Compare precompiled and runtime-rendered outputs and ensure source paths/secrets are not exposed"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "precompiled"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "rootpath",
+      "title": "Implement root-path providers and safe filesystem resolution",
+      "issue": 51,
+      "owner": "assets",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/The-root-path",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/IRootPathProvider.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/DefaultRootPathProvider.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide configurable absolute application roots and host-specific default providers",
+        "Resolve view/static/upload resources consistently without depending on process working directory",
+        "Define symlink, path separator, canonicalization and traversal boundaries"
+      ],
+      "test_scenarios": [
+        "Run from a different working directory and verify resource lookup",
+        "Cover missing/relative roots, Unicode paths and platform separators",
+        "Test dot segments, encoded traversal and symlink escape attempts"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "rootpath"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "static",
+      "title": "Implement static-content conventions and secure mappings",
+      "issue": 52,
+      "owner": "assets",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Managing-static-content",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/StaticContent.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/DefaultStaticContentProvider.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/MimeTypes.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide default Content directory behavior, directory/file mappings and allowed-extension filters",
+        "Match the 2.x static-provider lifecycle and custom convention selection",
+        "Infer MIME types, return safe file responses and prevent exposure outside configured roots"
+      ],
+      "test_scenarios": [
+        "Serve default, remapped, extensionless and nested resources with exact metadata",
+        "Verify startup rejects unsafe application-root mappings and traversal/symlink escape is blocked",
+        "Cover missing files, denied extensions, conditional requests and hook ordering"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "static"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "embedded",
+      "title": "Implement embedded resources and configurable favicon behavior",
+      "issue": 53,
+      "owner": "assets",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Adding-a-custom-favicon",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Embedded",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/EmbeddedFileResponse.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Embedded.Tests"
+      ],
+      "packages": [
+        "Nancy",
+        "Nancy.Embedded"
+      ],
+      "contract": [
+        "Support application-packaged static resources and view resources equivalent to Nancy.Embedded",
+        "Provide explicit/custom/discovered favicon behavior with disable and route pass-through options",
+        "Define deterministic resource naming and conflict resolution"
+      ],
+      "test_scenarios": [
+        "Serve embedded binary and text resources without filesystem copies",
+        "Exercise custom, disabled, missing and conflicting favicons",
+        "Verify disabled favicon handling reaches normal routing and packaged views render correctly"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "embedded"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "culture",
+      "title": "Implement culture selection and globalization conventions",
+      "issue": 54,
+      "owner": "assets",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Localization",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Culture",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Conventions/DefaultCultureConventions.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/GlobalizationConfiguration.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Port the culture-selection inputs and precedence present in Nancy 2.x",
+        "Expose request culture and formatting settings through typed context",
+        "Allow custom culture conventions and defaults without mutable process-global locale"
+      ],
+      "test_scenarios": [
+        "Exercise each tagged convention input, precedence and fallback",
+        "Cover malformed/unsupported cultures and language quality values",
+        "Run parallel requests with distinct cultures and assert isolated formatting"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "culture"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "localization",
+      "title": "Implement localized resources and culture-aware view resolution",
+      "issue": 55,
+      "owner": "assets",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Localization",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Localization",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Conventions/DefaultViewLocationConventions.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide localized text/resource provider contracts and culture/parent/default fallback",
+        "Resolve localized view names using the 2.x culture conventions",
+        "Support custom providers and Rust resource formats as the counterpart of .resx files"
+      ],
+      "test_scenarios": [
+        "Test exact-culture, parent-culture, default and missing-resource results",
+        "Verify localized view selection and custom database/in-memory provider behavior",
+        "Assert formatting placeholders, escaped text and concurrent cultures remain correct"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "localization"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "identity",
+      "title": "Implement claims-based principals and module/route authorization",
+      "issue": 56,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/ModuleSecurity.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/ClaimsPrincipalExtensions.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Model Nancy 2.x ClaimsPrincipal-style users rather than the removed IUserIdentity contract",
+        "Provide authenticated, all-claims and any-claim checks using predicates and scope them to modules or routes",
+        "Expose user/domain extensions without string-cast or global-state requirements"
+      ],
+      "test_scenarios": [
+        "Test anonymous, unauthenticated, authenticated and multi-identity principals",
+        "Cover all/any claim predicates, denial behavior and module/route scoping",
+        "Verify denied requests cannot execute route side effects"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "identity"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "cookies",
+      "title": "Implement request cookies and response cookie helpers",
+      "issue": 57,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Cookies",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ResponseExtensions.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/NancyCookieFixture.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Parse request cookies and emit independent Set-Cookie values with correct attributes",
+        "Provide expiration, deletion, domain/path, Secure and HttpOnly behavior and document modern browser attributes",
+        "Define malformed/duplicate cookie handling without weakening raw header validation"
+      ],
+      "test_scenarios": [
+        "Cover encoding, empty/duplicate values and multiple Set-Cookie headers",
+        "Test expiry, deletion, path/domain and secure attribute serialization",
+        "Reject control-character injection and verify cookies through the in-memory client"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "cookies"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "crypto",
+      "title": "Implement cryptography-provider and key-management contracts",
+      "issue": 58,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Cryptography",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Encryption.MachineKey",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Cryptography",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Encryption.MachineKey.Tests"
+      ],
+      "packages": [
+        "Nancy",
+        "Nancy.Encryption.MachineKey"
+      ],
+      "contract": [
+        "Provide replaceable encryption, authentication-code and key-generation contracts with maintained Rust implementations",
+        "Use tagged 2.x AesEncryptionProvider and HMAC tests as the behavioral reference; define randomness, key lifetimes and constant-time verification",
+        "Map the MachineKey provider's host-managed-key role to a Rust key-provider adapter; document wire-format boundaries and never silently treat base64 as encryption"
+      ],
+      "test_scenarios": [
+        "Use fixed test vectors and tamper/wrong-key/truncated-input cases",
+        "Test key generation, persistence/restart behavior, provider overrides and rotation boundaries",
+        "Verify failures are indistinguishable at the public authentication boundary and secrets never enter diagnostics"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "crypto"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "sessions",
+      "title": "Implement cookie-backed sessions and session providers",
+      "issue": 59,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Session",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Sessions"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide per-request session access, mutation/removal, serialization and cookie persistence",
+        "Implement encrypted/authenticated cookie sessions with configurable name/domain/path and null/disabled provider behavior",
+        "Bound payload size and define invalid-cookie recovery and multi-instance key requirements"
+      ],
+      "test_scenarios": [
+        "Test persistence, updates, deletion, untouched sessions and disabled sessions",
+        "Cover corrupted/oversized cookies, key mismatch and serializer errors",
+        "Verify simultaneous independent clients cannot share session state"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "sessions"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "csrf",
+      "title": "Implement anti-forgery tokens and view integration",
+      "issue": 60,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/Csrf.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/DefaultCsrfTokenValidator.cs",
+        "https://github.com/NancyFx/Nancy/wiki/The-Super-Simple-View-Engine"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide token issue/render/validate hooks matching the retained 2.x CSRF feature",
+        "Bind validation to the request/session context and configure safe-method exemptions and expiration policy",
+        "Connect SSVE and other engine helpers without leaking per-request tokens into compiled caches"
+      ],
+      "test_scenarios": [
+        "Cover valid, missing, tampered, mismatched and expired tokens",
+        "Test safe and unsafe methods, form/header submission and custom validator overrides",
+        "Render pages for two clients and ensure tokens are isolated and cross-client submissions are rejected"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "csrf"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "basic",
+      "title": "Implement Basic authentication middleware",
+      "issue": 61,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Authentication.Basic",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Authentication.Basic.Tests"
+      ],
+      "packages": [
+        "Nancy.Authentication.Basic"
+      ],
+      "contract": [
+        "Support configured credential validation and principal construction at application/module scope",
+        "Implement realm challenges and the prompt policy supported by Nancy 2.x",
+        "Keep credential validation pluggable and avoid retaining or tracing passwords"
+      ],
+      "test_scenarios": [
+        "Port valid/invalid/missing/malformed credential cases from the 2.x Basic package tests",
+        "Cover realm escaping and always/never/non-Ajax challenge policies",
+        "Verify credentials and Authorization headers are redacted from traces/errors"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "basic"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "stateless",
+      "title": "Implement stateless request authentication hooks",
+      "issue": 62,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Authentication.Stateless",
+        "https://github.com/NancyFx/Nancy/wiki/Stateless-authentication"
+      ],
+      "packages": [
+        "Nancy.Authentication.Stateless"
+      ],
+      "contract": [
+        "Allow an async request/context callback to resolve a principal without framework-managed login state",
+        "Support application-wide and per-module configuration and interaction with other authenticators",
+        "Document a bearer-token integration example using middleware, without reviving the removed Nancy.Authentication.Token package"
+      ],
+      "test_scenarios": [
+        "Cover resolved, anonymous, invalid and failing callbacks",
+        "Test module isolation, asynchronous cancellation and authenticator precedence",
+        "Verify a representative bearer-token middleware integration and secret redaction"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "stateless"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "forms",
+      "title": "Implement Forms authentication and login/logout helpers",
+      "issue": 63,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Authentication.Forms",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Authentication.Forms.Tests",
+        "https://github.com/NancyFx/Nancy/wiki/Forms-authentication"
+      ],
+      "packages": [
+        "Nancy.Authentication.Forms"
+      ],
+      "contract": [
+        "Support principal lookup from protected auth cookies, redirects, expiry and application/module scope",
+        "Provide login/logout helpers with redirect and nonredirect behavior including Ajax detection",
+        "Validate return targets, configure key management and keep API-only modules from unintended login redirects"
+      ],
+      "test_scenarios": [
+        "Port representative forms-package login/logout, cookie validation and redirect cases",
+        "Test remember-me/expiry, Ajax behavior, invalid cookies and user lookup failures",
+        "Reject open redirects and CSRF-invalid login/logout requests; exercise hybrid API/UI module configuration"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "forms"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "httpsguard",
+      "title": "Implement HTTPS requirements and secure redirect generation",
+      "issue": 64,
+      "owner": "security",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/ModuleSecurity.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Security/ModuleSecurityFixture.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide application/module/route HTTPS guards with reject or redirect behavior and configurable secure port",
+        "Construct redirects from validated host/base-path information",
+        "Define how verified transport metadata participates and keep proxy trust enforcement in the host adapter"
+      ],
+      "test_scenarios": [
+        "Exercise direct HTTP/HTTPS, alternate ports and subpath hosting",
+        "Cover invalid host values, already-secure requests and redirect loops",
+        "Verify authorization and HTTPS guards preserve their documented ordering"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "httpsguard"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "server",
+      "title": "Implement reusable self-host startup and graceful shutdown",
+      "issue": 65,
+      "owner": "hosting",
+      "status": "partial",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Self-Hosting-Nancy",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Self",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Hosting.Self.Tests"
+      ],
+      "packages": [
+        "Nancy.Hosting.Self"
+      ],
+      "contract": [
+        "Replace the fixed example accept loop with configurable bind/start/stop APIs around the application service",
+        "Configure connection limits, shutdown draining and host-level error callbacks",
+        "Keep library embedding and CLI examples separate and avoid process-global shutdown state"
+      ],
+      "test_scenarios": [
+        "Run real HTTP requests against an ephemeral listener and verify startup/bind errors",
+        "Test graceful completion of in-flight requests, cancelled accepts and repeat start/stop",
+        "Assert connection limits and host-error callbacks without arbitrary sleeps"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "server"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "hostcontract",
+      "title": "Define host adapters and request/response translation conformance",
+      "issue": 66,
+      "owner": "hosting",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Implementing-a-host",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Aspnet",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Self",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Hosting.Aspnet.Tests"
+      ],
+      "packages": [
+        "Nancy.Hosting.Aspnet",
+        "Nancy.Hosting.Self"
+      ],
+      "contract": [
+        "Specify decoded URL versus raw query, request scheme/base path, client metadata and request body ownership",
+        "Translate status, headers, cookies, length and streaming responses consistently",
+        "Provide an embedding/adapter example and map the retained Aspnet host's responsibilities onto the Rust adapter contract"
+      ],
+      "test_scenarios": [
+        "Run one conformance suite against in-memory and actual Hyper-hosted applications",
+        "Cover chunked requests, HEAD, multiple cookies, nonseekable bodies and disconnects",
+        "Verify URL decoding and subpath behavior match the agreed 2.x host contract"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "hostcontract"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "owin",
+      "title": "Implement middleware environment and conditional pass-through",
+      "issue": 67,
+      "owner": "hosting",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Hosting-nancy-with-owin",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Owin",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Owin",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Owin.Tests"
+      ],
+      "packages": [
+        "Nancy",
+        "Nancy.Owin"
+      ],
+      "contract": [
+        "Provide typed host extensions as the counterpart of OWIN environment access",
+        "Implement configurable terminal/pass-through behavior that can return control to an outer Tower service",
+        "Discard the tentative response correctly and preserve request/body ownership when falling through"
+      ],
+      "test_scenarios": [
+        "Port representative Nancy.Owin pass-through and environment tests",
+        "Cover matched routes, static content, selected status codes and custom predicates",
+        "Verify fallback receives usable request data and no discarded response headers/body escape"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "owin"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "tls",
+      "title": "Implement TLS hosting and client-certificate metadata",
+      "issue": 68,
+      "owner": "hosting",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Accessing-the-client-certificate-when-using-SSL",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Self",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Aspnet"
+      ],
+      "packages": [
+        "Nancy.Hosting.Aspnet",
+        "Nancy.Hosting.Self"
+      ],
+      "contract": [
+        "Provide a maintained TLS adapter and propagate validated client-certificate metadata through request context",
+        "Support optional/required client certificates and application validation hooks with clear trust boundaries",
+        "Document configuration and resource reload behavior without embedding .NET certificate-store assumptions"
+      ],
+      "test_scenarios": [
+        "Run local certificate fixtures for trusted, untrusted, absent and expired client credentials",
+        "Verify application context receives certificates only through the host contract",
+        "Cover handshake failure, configuration errors and shutdown of active TLS connections"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "tls"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "proxy",
+      "title": "Implement trusted-proxy scheme, host and client-address handling",
+      "issue": 69,
+      "owner": "hosting",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/SSL-Behind-Proxy",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/SSLProxy.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Security/SSLProxyFixture.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Support Forwarded and relevant X-Forwarded headers for the Nancy 2.x proxy use case",
+        "Configure trusted proxy peers and precedence; retain direct peer metadata",
+        "Ensure generated URLs, secure cookies and HTTPS guards use the verified external request context"
+      ],
+      "test_scenarios": [
+        "Test trusted/untrusted peers, multiple proxy hops and conflicting headers",
+        "Cover malformed addresses, quoted Forwarded values and header spoofing",
+        "Verify secure redirects/cookies and base URLs behind a TLS-terminating proxy"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "proxy"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "websocket",
+      "title": "Expose protocol-upgrade hooks and a WebSocket example",
+      "issue": 70,
+      "owner": "hosting",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/WebSockets-in-Nancy-using-OWIN",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Owin",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Owin"
+      ],
+      "packages": [
+        "Nancy",
+        "Nancy.Owin"
+      ],
+      "contract": [
+        "Provide controlled access to host upgrades as the Rust equivalent of Nancy's OWIN WebSocket integration",
+        "Keep protocol-specific message handling in an adapter while preserving routing and authorization",
+        "Define upgrade ownership, cancellation and shutdown behavior"
+      ],
+      "test_scenarios": [
+        "Exercise a complete local WebSocket handshake and echo exchange",
+        "Test unsupported/malformed upgrades, unauthorized requests and client disconnects",
+        "Verify graceful shutdown releases upgraded connections and does not emit a second HTTP response"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "websocket"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "deployment",
+      "title": "Document and smoke-test embedded and reverse-proxy deployment",
+      "issue": 71,
+      "owner": "hosting",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Self-Hosting-Nancy",
+        "https://github.com/NancyFx/Nancy/wiki/Hosting-Nancy-with-Nginx-on-Ubuntu",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Aspnet",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Self",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Owin"
+      ],
+      "packages": [
+        "Nancy.Hosting.Aspnet",
+        "Nancy.Hosting.Self",
+        "Nancy.Owin"
+      ],
+      "contract": [
+        "Provide tested console/library embedding, reverse-proxy and service/container recipes for the Rust host",
+        "Cover application subpaths, static assets, configuration, shutdown and multi-instance keys",
+        "Explain how applications using retained 2.x Self/Aspnet/OWIN hosts migrate to the Rust host; do not require CLR binary compatibility"
+      ],
+      "test_scenarios": [
+        "Run documented build/start/request/stop commands in an automated smoke harness",
+        "Test deployment from a directory without source files and through a subpath proxy",
+        "Verify missing configuration produces clear startup failure and production examples do not expose diagnostics"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "deployment"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "tracing",
+      "title": "Implement request tracing and route-based instrumentation",
+      "issue": 72,
+      "owner": "diagnostics",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Diagnostics",
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-and-New-Relic",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Diagnostics",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/TraceConfiguration.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Expose lazy trace hooks, request correlation and bounded request/response trace storage",
+        "Capture lifecycle timings and normalized route names for external tracing integrations",
+        "Redact credentials/cookies/payload secrets and keep tracing optional with bounded overhead"
+      ],
+      "test_scenarios": [
+        "Assert event ordering, route labels and errors across success and failure paths",
+        "Verify disabled tracing avoids evaluating expensive trace closures",
+        "Stress bounded storage and confirm sensitive request/response fields are redacted"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "tracing"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "dashboard",
+      "title": "Implement secured diagnostics information and configuration views",
+      "issue": 73,
+      "owner": "diagnostics",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Diagnostics",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Diagnostics",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Diagnostics/Modules"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Provide the retained diagnostics dashboard capabilities for environment/component information, configuration and request traces",
+        "Support configurable path, authentication/session expiry and complete disable/removal",
+        "Specify which runtime settings may change safely and which remain startup-only"
+      ],
+      "test_scenarios": [
+        "Test disabled, unconfigured, unauthenticated, authenticated and expired-session access",
+        "Verify secrets are redacted and configuration mutations are authorized and validated",
+        "Exercise path conflicts, bounded traces and configuration reset across restarts"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "dashboard"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "interactive",
+      "title": "Implement extensible interactive diagnostics providers",
+      "issue": 74,
+      "owner": "diagnostics",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Diagnostics",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Diagnostics/IDiagnosticsProvider.cs",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Diagnostics/InteractiveDiagnostics.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Register typed diagnostic commands with descriptions, arguments and optional render templates",
+        "Invoke only registered commands through the secured diagnostics boundary",
+        "Support custom providers without enabling arbitrary language/runtime evaluation"
+      ],
+      "test_scenarios": [
+        "Test discovery, argument binding, custom templates and provider errors",
+        "Reject unknown or unauthorized commands and invalid arguments",
+        "Assert provider invocation is isolated from concurrent requests and secrets remain hidden"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "interactive"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "richbrowser",
+      "title": "Extend the test client with sessions, redirects, HTML and view assertions",
+      "issue": 75,
+      "owner": "testing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Testing-your-application",
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-Testing-View-Location",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Testing",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Testing.Tests"
+      ],
+      "packages": [
+        "Nancy.Testing"
+      ],
+      "contract": [
+        "Provide cookie jars, configurable redirect following and multi-request browser flows",
+        "Expose test-only model/view/module metadata and HTML selector assertions through supported hooks",
+        "Add reusable dependency/host configuration overrides and localization/authentication fixtures"
+      ],
+      "test_scenarios": [
+        "Test cookie scope, redirect loops/limits and secure-cookie handling",
+        "Assert model, view name, module name/path and rendered HTML selectors",
+        "Verify instrumentation does not alter production behavior or retain models after tests"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "richbrowser"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "robustness",
+      "title": "Add conformance, property and fuzz regression suites",
+      "issue": 76,
+      "owner": "testing",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests.Functional",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Hosting.Self.Tests",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Owin.Tests"
+      ],
+      "packages": [],
+      "contract": [
+        "Translate the pinned Nancy 2.x behavioral fixtures into a maintained Rust conformance corpus",
+        "Add property/fuzz targets for parsers, paths, media negotiation, multipart and security token boundaries",
+        "Cover concurrency, cancellation and memory/resource bounds across the complete application"
+      ],
+      "test_scenarios": [
+        "Keep deterministic regression seeds for every found defect",
+        "Run bounded conformance/property suites in CI and document longer fuzz runs",
+        "Require failures to identify source fixture, expected behavior and the affected parity row"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "robustness"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "examples",
+      "title": "Publish tested Nancy 2.x migration examples and extension guides",
+      "issue": 77,
+      "owner": "documentation",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/wiki/Documentation",
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/samples"
+      ],
+      "packages": [],
+      "contract": [
+        "Provide piece-by-piece examples for routing, API binding, negotiated responses, views, authentication, localization and hosting",
+        "Explain Rust registration/ownership and equivalent Nancy 2.x concepts, including retained 1.x features and 2.x configuration/principal changes",
+        "Document custom resolver, binder, serializer, view, validator, diagnostics and host adapters; demonstrate external asset tooling without porting obsolete .NET bundlers"
+      ],
+      "test_scenarios": [
+        "Compile and test every example and runnable documentation snippet in CI",
+        "Exercise one end-to-end API, forms-authenticated UI and external-extension application",
+        "Verify migration examples reference implemented APIs and accurately state remaining gaps"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "examples"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "release",
+      "title": "Audit Nancy 2.x parity and prepare the first complete release",
+      "issue": 78,
+      "owner": "documentation",
+      "status": "planned",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src",
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test",
+        "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes"
+      ],
+      "packages": [],
+      "contract": [
+        "Audit every 2.0.0 core and shipped-package feature against its implementing issue, public API, example and tests",
+        "Resolve open behavior gaps; document Rust adaptations and obtain explicit decisions for any unsupported capability rather than silently dropping it",
+        "Define release/version/MSRV/feature-flag policy, crate boundaries, licensing/attribution and reproducible release checks"
+      ],
+      "test_scenarios": [
+        "Require each parity row to point to passing tests, including failure/boundary cases",
+        "Run stable formatting, Clippy, full tests, documentation/examples and coverage-backed CRAP with no weakened threshold or hidden production exclusions",
+        "Verify a clean downstream application builds and runs against the release artifacts"
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "release"
+      ],
+      "behavior_tests": [],
+      "behavior_commands": []
+    },
+    {
+      "id": "syntax",
+      "title": "Nancy builder and optional nancy! DSL prototype",
+      "issue": 79,
+      "owner": "foundation",
+      "status": "implemented",
+      "sources": [
+        "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyModule.cs"
+      ],
+      "packages": [
+        "Nancy"
+      ],
+      "contract": [
+        "Nancy::new is the default; nancy! is an optional macros feature sharing the runtime."
+      ],
+      "test_scenarios": [
+        "Compare both authoring styles and feature-enabled/disabled builds."
+      ],
+      "test_command": [
+        "python3",
+        "scripts/parity.py",
+        "--feature",
+        "syntax"
+      ],
+      "behavior_tests": [
+        "tests/macros.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--features",
+          "macros",
+          "--test",
+          "macros"
+        ]
+      ]
+    }
+  ]
+}

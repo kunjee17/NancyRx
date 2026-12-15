@@ -1,0 +1,10 @@
+# id	method	path	status	body (* means representation not pinned)
+hello	GET	/	200	Hello, world!\n
+query	GET	/?name=ignored	200	Hello, world!\n
+capture	GET	/hello/Nancy	200	Hello, Nancy!\n
+unicode	GET	/hello/%E2%9C%93	200	Hello, ✓!\n
+encoded-separator	GET	/hello/a%2Fb	200	Hello, a/b!\n
+once	GET	/hello/a%252Fb	200	Hello, a%2Fb!\n
+missing	GET	/missing	404	*
+wrong-method	POST	/	405	*
+malformed-capture	GET	/hello/%FF	400	*
