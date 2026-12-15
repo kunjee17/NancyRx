@@ -1,30 +1,301 @@
-//! The first NancyRX request handler, ready to compose as a Tower service.
+//! A small, native Nancy-style module prototype on Tower.
+//!
+//! ```
+//! use nancyrx::Nancy;
+//!
+//! let app = Nancy::new("/").get("/", || "Hello, world!");
+//! ```
+//!
+//! This prototype supports synchronous handlers, named path captures and module
+//! before hooks. Modules compose through [`Nancy::include`].
 
+#![cfg_attr(
+    not(feature = "macros"),
+    doc = r#"
+The `nancy!` DSL requires the opt-in `macros` feature. The builder is always available.
+
+```compile_fail
+use nancyrx::nancy;
+```
+"#
+)]
+
+mod context;
+mod handler;
+#[cfg(feature = "macros")]
+mod macros;
+mod server;
+
+use std::collections::HashMap;
 use std::convert::Infallible;
+use std::future::{Ready, ready};
+use std::sync::Arc;
+use std::task::{Context as TaskContext, Poll};
 
 use http_body_util::Full;
 use hyper::body::Bytes;
-use hyper::header::{ALLOW, CONTENT_TYPE};
-use hyper::{Method, Request, Response, StatusCode};
+use hyper::header::{ALLOW, CONTENT_TYPE, HeaderValue};
+use hyper::{Method, Request};
+use tokio::net::ToSocketAddrs;
+use tower::Service;
 
-/// Serve the hello-world endpoint, independently of the network transport.
-pub async fn hello_world<B>(request: Request<B>) -> Result<Response<Full<Bytes>>, Infallible> {
-    let (status, text) = if request.uri().path() != "/" {
-        (StatusCode::NOT_FOUND, "Not found\n")
-    } else if request.method() != Method::GET {
-        (StatusCode::METHOD_NOT_ALLOWED, "Method not allowed\n")
-    } else {
-        (StatusCode::OK, "Hello, world!\n")
-    };
+pub use context::Context;
+pub use handler::RouteHandler;
+#[doc(hidden)]
+pub use handler::WithContext;
+pub use hyper::StatusCode;
+pub use server::serve;
 
-    let mut response = Response::new(Full::new(Bytes::from_static(text.as_bytes())));
-    *response.status_mut() = status;
-    response
-        .headers_mut()
-        .insert(CONTENT_TYPE, "text/plain; charset=utf-8".parse().unwrap());
-    if status == StatusCode::METHOD_NOT_ALLOWED {
-        response.headers_mut().insert(ALLOW, "GET".parse().unwrap());
+/// The buffered response body used by the prototype.
+pub type Body = Full<Bytes>;
+
+/// An explicit HTTP response, available when a handler needs custom metadata.
+pub type Response = hyper::Response<Body>;
+
+/// Convert a handler's return value into an HTTP response.
+pub trait IntoResponse {
+    fn into_response(self) -> Response;
+}
+
+impl IntoResponse for &'static str {
+    fn into_response(self) -> Response {
+        text_response(Bytes::from_static(self.as_bytes()), StatusCode::OK)
+    }
+}
+
+impl IntoResponse for String {
+    fn into_response(self) -> Response {
+        text_response(Bytes::from(self), StatusCode::OK)
+    }
+}
+
+impl IntoResponse for Response {
+    fn into_response(self) -> Response {
+        self
+    }
+}
+
+impl IntoResponse for StatusCode {
+    fn into_response(self) -> Response {
+        let mut response = Response::new(Full::new(Bytes::new()));
+        *response.status_mut() = self;
+        response
+    }
+}
+
+type Handler = Arc<dyn Fn(&Context<'_>) -> Response + Send + Sync>;
+type BeforeHook = Arc<dyn Fn(&Context<'_>) -> Option<Response> + Send + Sync>;
+
+#[derive(Clone)]
+struct Route {
+    handler: Handler,
+    before: Arc<Vec<BeforeHook>>,
+}
+
+impl Route {
+    fn respond(&self, context: &Context<'_>) -> Response {
+        for hook in self.before.iter() {
+            if let Some(response) = hook(context) {
+                return response;
+            }
+        }
+        (self.handler)(context)
+    }
+}
+
+#[derive(Clone, Default)]
+struct Routes {
+    matcher: matchit::Router<String>,
+    by_path: HashMap<String, Route>,
+}
+
+/// A group of routes under an application-relative URL prefix.
+///
+/// Clones share routes and handlers. Adding routes to a clone leaves the original
+/// unchanged. Handlers run on the async executor and should not block it.
+#[derive(Clone)]
+pub struct Nancy {
+    prefix: Arc<str>,
+    routes: Arc<Routes>,
+    own_paths: Arc<Vec<String>>,
+    before: Arc<Vec<BeforeHook>>,
+}
+
+impl Nancy {
+    /// Create a module. A trailing slash on the prefix is normalized away.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the prefix is not absolute or contains a query or fragment.
+    pub fn new(prefix: &str) -> Self {
+        validate_path(prefix);
+        Self {
+            prefix: Arc::from(prefix.trim_end_matches('/')),
+            routes: Arc::new(Routes::default()),
+            own_paths: Arc::new(Vec::new()),
+            before: Arc::new(Vec::new()),
+        }
     }
 
-    Ok(response)
+    /// Register a GET route relative to this module's prefix.
+    ///
+    /// Return a string for plain text, or an explicit [`Response`]. A route `/`
+    /// in a module `/api` matches `/api/`; trailing slashes remain significant.
+    /// Named captures use `{name}`. Read them with `|ctx: &Context|` and
+    /// `ctx.params["name"]`, or use `||` when no context is needed.
+    ///
+    /// # Panics
+    ///
+    /// Panics for an invalid path or a duplicate fully qualified GET route.
+    pub fn get<F, Args>(mut self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        validate_path(path);
+        let path = format!("{}{path}", self.prefix);
+        let route = Route {
+            handler: Arc::new(move |ctx| handler.respond(ctx)),
+            before: Arc::clone(&self.before),
+        };
+        self.register(path.clone(), route);
+        Arc::make_mut(&mut self.own_paths).push(path);
+        self
+    }
+
+    /// Add an ordered before hook to this module's own routes.
+    ///
+    /// Return `None` to continue or `Some(value)` to respond immediately. Hooks
+    /// see decoded captures and run only after the route and method match.
+    /// Registration order relative to `get` does not affect their scope.
+    /// Included modules retain their independent hooks; this is not a global
+    /// application hook. Callbacks are synchronous and must not block.
+    ///
+    /// ```
+    /// use nancyrx::{Context, Nancy, StatusCode};
+    ///
+    /// let app = Nancy::new("/greetings")
+    ///     .before(|ctx| {
+    ///         (ctx.header("x-demo-key") != Some("nancy"))
+    ///             .then_some(StatusCode::FORBIDDEN)
+    ///     })
+    ///     .get("/hello/{name}", |ctx: &Context| {
+    ///         format!("Hello, {}!", ctx.params["name"])
+    ///     });
+    /// ```
+    pub fn before<F, R>(mut self, hook: F) -> Self
+    where
+        F: Fn(&Context<'_>) -> Option<R> + Send + Sync + 'static,
+        R: IntoResponse,
+    {
+        Arc::make_mut(&mut self.before).push(Arc::new(move |ctx| {
+            hook(ctx).map(IntoResponse::into_response)
+        }));
+        let routes = Arc::make_mut(&mut self.routes);
+        for path in self.own_paths.iter() {
+            routes.by_path.get_mut(path).unwrap().before = Arc::clone(&self.before);
+        }
+        self
+    }
+
+    /// Include another module, preserving its own application-relative prefix.
+    ///
+    /// ```
+    /// use nancyrx::Nancy;
+    ///
+    /// fn health() -> Nancy {
+    ///     Nancy::new("/health").get("/ready", || "Ready")
+    /// }
+    ///
+    /// let app = Nancy::new("/")
+    ///     .get("/", || "Hello, world!")
+    ///     .include(health());
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if an included route conflicts with an existing GET route.
+    pub fn include(mut self, module: Nancy) -> Self {
+        for (path, route) in module.routes.by_path.iter() {
+            self.register(path.clone(), route.clone());
+        }
+        self
+    }
+
+    /// Bind a native HTTP/1 listener and serve this module until cancelled.
+    ///
+    /// For an existing listener or a module wrapped in Tower middleware, use
+    /// [`serve`]. Graceful draining is not implemented in this prototype.
+    pub async fn run(self, address: impl ToSocketAddrs) -> std::io::Result<()> {
+        let listener = tokio::net::TcpListener::bind(address).await?;
+        serve(listener, self).await
+    }
+
+    fn register(&mut self, path: String, route: Route) {
+        let routes = Arc::make_mut(&mut self.routes);
+        assert!(
+            !routes.by_path.contains_key(&path),
+            "duplicate GET route: {path}"
+        );
+        routes
+            .matcher
+            .insert(path.clone(), path.clone())
+            .unwrap_or_else(|error| panic!("invalid or conflicting GET route {path}: {error}"));
+        routes.by_path.insert(path, route);
+    }
+
+    fn dispatch<B>(&self, request: Request<B>) -> Response {
+        let Ok(matched) = self.routes.matcher.at(request.uri().path()) else {
+            return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
+        };
+
+        if request.method() != Method::GET {
+            let mut response = text_response(
+                Bytes::from_static(b"Method not allowed\n"),
+                StatusCode::METHOD_NOT_ALLOWED,
+            );
+            response
+                .headers_mut()
+                .insert(ALLOW, HeaderValue::from_static("GET"));
+            return response;
+        }
+
+        let Ok(context) = Context::for_request(&request, &matched.params) else {
+            return text_response(
+                Bytes::from_static(b"Invalid path parameter\n"),
+                StatusCode::BAD_REQUEST,
+            );
+        };
+        self.routes.by_path[matched.value].respond(&context)
+    }
+}
+
+impl<B> Service<Request<B>> for Nancy {
+    type Response = Response;
+    type Error = Infallible;
+    type Future = Ready<Result<Response, Infallible>>;
+
+    fn poll_ready(&mut self, _: &mut TaskContext<'_>) -> Poll<Result<(), Self::Error>> {
+        Poll::Ready(Ok(()))
+    }
+
+    fn call(&mut self, request: Request<B>) -> Self::Future {
+        ready(Ok(self.dispatch(request)))
+    }
+}
+
+fn validate_path(path: &str) {
+    assert!(
+        path.starts_with('/') && !path.contains(['?', '#']),
+        "module prefixes and route paths must start with '/' and contain no query or fragment"
+    );
+}
+
+fn text_response(body: Bytes, status: StatusCode) -> Response {
+    let mut response = Response::new(Full::new(body));
+    *response.status_mut() = status;
+    response.headers_mut().insert(
+        CONTENT_TYPE,
+        HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    response
 }

@@ -1,7 +1,152 @@
 # NancyRx
 
-A NancyFX-inspired web framework for Rust. This first slice serves a hello-world
-endpoint using Tower, Hyper, and Tokio.
+A NancyFX-inspired web framework for Rust. This native prototype explores small
+modules, direct verb/path registration, plain return values, and composition.
+It uses Tower, Hyper, and Tokio directly.
+
+The complete hello-world application in `src/main.rs` is:
+
+```rust
+use nancyrx::Nancy;
+
+#[tokio::main]
+async fn main() -> std::io::Result<()> {
+    Nancy::new("/")
+        .get("/", || "Hello, world!\n")
+        .run("127.0.0.1:3000")
+        .await
+}
+```
+
+The builder is available by default. The experimental `nancy!` DSL is opt-in
+through the `macros` feature and builds the same `Nancy`:
+
+```rust
+use nancyrx::nancy;
+
+let app = nancy! {
+    "/" {
+        get "/" => "Hello, world!\n";
+    }
+};
+```
+
+Run `cargo run --locked --features macros --example macro_hello` for a complete macro-style server,
+or `cargo run --locked --features macros --example macro_greetings` for the parameter/state/hook
+example. See [macro syntax](docs/macro-syntax.md) for the two forms side by side.
+
+A downstream application using this checkout can enable the DSL in `Cargo.toml`:
+
+```toml
+[dependencies]
+nancyrx = { path = "../nancyrx", features = ["macros"] }
+```
+
+## Compose modules
+
+Define modules as ordinary functions, including functions exported by another
+crate, then include them in an application:
+
+```rust
+use nancyrx::Nancy;
+
+fn greetings() -> Nancy {
+    Nancy::new("/greetings")
+        .get("/hello", || "Hello!\n")
+        .get("/goodbye", || "Goodbye!\n")
+}
+
+fn application() -> Nancy {
+    Nancy::new("/")
+        .get("/", || "Hello, world!\n")
+        .include(greetings())
+}
+```
+
+`include` preserves each module's own application-relative prefix. The routes
+above are `/`, `/greetings/hello`, and `/greetings/goodbye`.
+Run the complete composition example with `cargo run --locked --example composition`.
+
+Handlers can capture shared application state and return a static string, an
+owned `String`, or an explicit `nancyrx::Response`. A module is itself a Tower
+service, so middleware can wrap it using `tower::ServiceBuilder`. Pass that service
+and a bound Tokio listener to `nancyrx::serve` when hosting a middleware stack.
+
+## Prototype boundaries
+
+This is an API experiment for Nancy 2.x behavior, including features inherited
+from 1.x. It currently supports synchronous handlers, GET routes, named path
+captures and module-level before hooks. Async handlers, typed extraction, advanced
+route constraints, other verbs, automatic HEAD/OPTIONS and graceful shutdown are
+future increments. Duplicate routes and malformed registration
+paths fail during construction. Route paths are exact and case-sensitive;
+trailing slashes remain significant. A module prefix `/api/` is normalized to
+`/api`, and its route `/` matches `/api/`.
+
+Ordinary Rust methods and the optional `nancy!` DSL build the same modules.
+The macro supplies context annotations and wraps response bodies in `move`
+closures; Rust ownership and registration-time validation still apply. The DSL
+is disabled by default. Native server applications are the current target;
+WASM is deferred.
+
+Route registration happens at construction time, and service clones share the
+route table. Static string bodies use shared bytes. The prototype uses a radix
+router and dynamically dispatched handler/hook calls; captured values are decoded
+into request-local strings. This is not a zero-overhead
+claim. Startup latency, throughput, tail latency and memory use need release-mode
+measurements as the framework grows. Fast startup and performance are design
+goals, not guarantees supplied by the language.
+
+## Parameters, state and a before hook
+
+The next example keeps a shared visit counter, captures a name from the URL, and
+checks a demo header before invoking the greeting handler:
+
+```rust
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use nancyrx::{Context, Nancy, StatusCode};
+
+fn greetings(visits: Arc<AtomicUsize>) -> Nancy {
+    Nancy::new("/greetings")
+        .before(|ctx| {
+            (ctx.header("x-demo-key") != Some("nancy"))
+                .then_some(StatusCode::FORBIDDEN)
+        })
+        .get("/hello/{name}", move |ctx: &Context| {
+            let visit = visits.fetch_add(1, Ordering::Relaxed) + 1;
+            format!("Hello, {}! Visit {visit}.\n", ctx.params["name"])
+        })
+}
+```
+
+Run `cargo run --locked --example greetings`, then try:
+
+```sh
+curl -i http://127.0.0.1:3000/greetings/hello/Nancy
+curl -H 'x-demo-key: nancy' http://127.0.0.1:3000/greetings/hello/Nancy
+curl http://127.0.0.1:3000/stats/
+```
+
+The first request returns 403 and leaves the counter unchanged. The second
+returns `Hello, Nancy! Visit 1.`; the public stats module returns `Visits: 1`.
+Shared state is an ordinary function dependency captured by the handler.
+
+Before hooks return `None` to continue or `Some(response)` to stop. They run in
+registration order after route/method matching and parameter decoding. Hooks
+apply to all routes declared directly on that module, regardless of whether
+`before` appears before or after `get`. Included modules retain their own hooks;
+a parent's module hook does not become an application-wide hook. Callbacks see
+read-only request context. Synchronous callbacks must not block the executor.
+
+Captures are decoded as UTF-8 exactly once after matching the encoded path.
+Invalid escapes/UTF-8 in captures return 400 before any hook executes. Encoded
+slashes stay capture data and do not change which route matched. Literal routes
+take precedence over named captures. Context-taking handlers use the explicit
+`|ctx: &Context|` annotation; existing zero-argument handlers keep their syntax.
+
+See [the Axum comparison](docs/greetings-comparison.md) for the equivalent example
+and the API tradeoffs.
 
 ## Run
 
@@ -25,13 +170,17 @@ Stop the server with Ctrl+C.
 
 ```sh
 cargo fmt --all -- --check
+cargo clippy --locked --all-targets --no-default-features -- -D warnings
+cargo test --locked --all-targets --no-default-features
+cargo test --locked --doc --no-default-features
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-targets --all-features
+cargo test --locked --doc --all-features
 ```
 
-GitHub Actions runs these checks on every push and pull request, and can also be
-started manually. Commit `Cargo.lock` to keep local and CI dependency resolution
-consistent.
+GitHub Actions checks the core and macro-enabled configurations separately on
+every push and pull request, and can also be started manually. Commit `Cargo.lock`
+to keep local and CI dependency resolution consistent.
 
 CI also generates test coverage and rejects functions with a CRAP (Change Risk
 Anti-Patterns) score above 30. Run the same check locally:
@@ -40,14 +189,19 @@ Anti-Patterns) score above 30. Run the same check locally:
 rustup component add llvm-tools-preview
 cargo install cargo-llvm-cov --version 0.8.7 --locked
 cargo install cargo-crap --version 0.2.2 --locked
-cargo llvm-cov --locked --all-targets --all-features --lcov --output-path target/lcov.info
+cargo llvm-cov --locked --all-targets --all-features --lcov \
+  --no-default-ignore-filename-regex \
+  --ignore-filename-regex '/([.]cargo|[.]rustup|rustc|target|tests)/' \
+  --output-path target/lcov.info
 cargo crap --lcov target/lcov.info --exclude 'tests/**' --threshold 30 --fail-above
 ```
 
 The CRAP check analyzes production code, including the server entry point, using
 measured line coverage. Test files are excluded; functions without coverage are
 scored pessimistically.
+The coverage command includes the example factories exercised by integration
+tests; the pinned coverage tool otherwise excludes the entire `examples` directory.
 
-The handler lives in `src/lib.rs`; `src/main.rs` adapts its Tower service to Hyper
-and accepts connections on `127.0.0.1:3000`. Integration tests exercise the handler
-through Tower without opening a network port.
+`src/lib.rs` defines modules and response conversion; `src/server.rs` adapts Tower
+services to Hyper. Tests cover route behavior, module composition, captured state,
+middleware, registration errors and a real HTTP connection on an ephemeral port.
