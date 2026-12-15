@@ -54,6 +54,7 @@ mod transport;
 mod urls;
 mod validated_handler;
 mod validation;
+mod validation_rules;
 mod xml_binding;
 
 use std::collections::HashSet;
@@ -116,6 +117,7 @@ pub use validation::{
     ModelError, ValidationContext, ValidationError, ValidationFailure, ValidationLocale,
     ValidationRegistrationError, ValidationResult, Validator, Validators,
 };
+pub use validation_rules::{RuleDescription, Rules, TextRule};
 
 /// The buffered response body used by the prototype.
 pub type Body = Full<Bytes>;

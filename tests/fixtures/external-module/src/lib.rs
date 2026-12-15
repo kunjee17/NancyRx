@@ -17,6 +17,23 @@ pub struct ExternalPayload {
     pub count: u32,
 }
 
+pub fn install_validators(
+    validators: nancyrx::Validators,
+) -> Result<nancyrx::Validators, nancyrx::ValidationRegistrationError> {
+    use nancyrx::{Rules, TextRule};
+    validators.register(
+        "external.payload",
+        Rules::<ExternalPayload>::new()
+            .text_field(
+                "name",
+                |p| &p.name,
+                [TextRule::Required, TextRule::Length { min: 2, max: 20 }],
+            )?
+            .range("count", |p| p.count, 1, 100)?
+            .message("name", "required", "External name is required"),
+    )
+}
+
 pub fn install_bindings(
     bindings: nancyrx::Bindings,
 ) -> Result<nancyrx::Bindings, nancyrx::BindingRegistrationError> {
