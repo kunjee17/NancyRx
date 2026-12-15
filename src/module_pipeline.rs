@@ -99,6 +99,7 @@ impl Route {
             }
         };
         response = context.take_response().unwrap_or(response);
+        response = crate::negotiation::resolve(&context, response);
         if let Some(error) = response.extensions().get::<crate::ValidationFailure>() {
             context.insert(error.clone());
         }

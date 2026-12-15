@@ -122,7 +122,7 @@ impl<S> BrowserRequest<'_, S> {
             .await
             .map_err(BrowserError::Service)?;
         let (parts, body) = response.into_parts();
-        let body = body.collect().await.unwrap().to_bytes();
+        let body = body.collect().await.map_err(BrowserError::Body)?.to_bytes();
         Ok(BrowserResponse {
             status: parts.status,
             headers: parts.headers,
@@ -135,12 +135,14 @@ impl<S> BrowserRequest<'_, S> {
 pub enum BrowserError<E> {
     Input(&'static str),
     Build(http::Error),
+    Body(crate::BodyError),
     Service(E),
 }
 impl<E: std::fmt::Display> std::fmt::Display for BrowserError<E> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Input(error) => f.write_str(error),
+            Self::Body(error) => write!(f, "response body: {error}"),
             Self::Build(error) => write!(f, "request: {error}"),
             Self::Service(error) => write!(f, "service: {error}"),
         }
