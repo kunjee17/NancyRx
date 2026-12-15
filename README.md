@@ -257,3 +257,11 @@ See [validation contracts and guarded handlers](docs/validation.md).
 See [declarative and fluent validation rules](docs/validation-rules.md).
 
 See [response negotiation](docs/negotiation.md), [streaming](docs/streaming.md), and [caching/JSONP](docs/caching.md).
+
+### Views
+
+Runtime templates use MiniJinja through `Views::new()` and `ctx.view(...)` or
+`ctx.view_model(...)`. Askama can supply typed, compiled templates through
+`Views::precompiled_typed`. See [views and migration](docs/views.md) and run
+`just view-fixtures` to verify deployment without template sources.
+Other template engines, including Tera, are tracked as optional integrations.

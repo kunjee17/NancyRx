@@ -50,8 +50,8 @@ The machine-readable source is [reference/nancy-v2.json](reference/nancy-v2.json
 | httphelpers | [#40](https://github.com/kunjee17/NancyRx/issues/40) Implement caching helpers and opt-in JSONP responses | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Helpers/CacheHelpers.cs) | `python3 scripts/parity.py --feature httphelpers` |
 | viewcontract | [#41](https://github.com/kunjee17/NancyRx/issues/41) Implement view rendering and engine extension contracts | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines) | `python3 scripts/parity.py --feature viewcontract` |
 | viewlocations | [#42](https://github.com/kunjee17/NancyRx/issues/42) Implement view discovery, location conventions and caches | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines) | `python3 scripts/parity.py --feature viewlocations` |
-| ssvebasic | [#43](https://github.com/kunjee17/NancyRx/issues/43) Implement SSVE values, loops and conditionals | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine) | `python3 scripts/parity.py --feature ssvebasic` |
-| ssvecomposition | [#44](https://github.com/kunjee17/NancyRx/issues/44) Implement SSVE partials, layouts, sections and extensions | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine) | `python3 scripts/parity.py --feature ssvecomposition` |
+| ssvebasic | [#43](https://github.com/kunjee17/NancyRx/issues/43) Provide lightweight templates with MiniJinja and document SSVE migration | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine) | `python3 scripts/parity.py --feature ssvebasic` |
+| ssvecomposition | [#44](https://github.com/kunjee17/NancyRx/issues/44) Provide view composition and extension hooks through existing template engines | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ViewEngines/SuperSimpleViewEngine) | `python3 scripts/parity.py --feature ssvecomposition` |
 | razor | [#45](https://github.com/kunjee17/NancyRx/issues/45) Provide the Rust equivalent of the Nancy Razor integration | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Razor) | `python3 scripts/parity.py --feature razor` |
 | markdown | [#46](https://github.com/kunjee17/NancyRx/issues/46) Implement the Markdown view-engine adapter | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.Markdown) | `python3 scripts/parity.py --feature markdown` |
 | liquid | [#47](https://github.com/kunjee17/NancyRx/issues/47) Implement the DotLiquid view-engine adapter | [source](https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.ViewEngines.DotLiquid) | `python3 scripts/parity.py --feature liquid` |
@@ -138,3 +138,11 @@ Reference projects:
 - `test/Nancy.ViewEngines.Razor.Tests` — tests; 2 fixture files.
 - `test/Nancy.ViewEngines.Razor.Tests.Models` — tests; 0 fixture files.
 - `test/Nancy.ViewEngines.Spark.Tests` — tests; 2 fixture files.
+
+## Template migration scope
+
+MiniJinja provides the initial runtime view capabilities with its native syntax;
+Askama supplies an application-owned compile-time integration. The original
+SSVE grammar is not implemented (#116). Optional engine families #45–49 remain
+planned in milestone 11, along with Tera #117. Moving those issues does not
+remove them from the Nancy 2.x inventory or count them as complete.

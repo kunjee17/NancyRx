@@ -45,6 +45,22 @@ pub struct Context<'a> {
     marker: PhantomData<&'a ()>,
 }
 impl Context<'_> {
+    pub(crate) fn owned(&self) -> Context<'static> {
+        Context {
+            params: self.params.clone(),
+            query: self.query.clone(),
+            route: self.route.clone(),
+            application_base: self.application_base.clone(),
+            environment: self.environment.clone(),
+            body: self.body.clone(),
+            headers: self.headers.clone(),
+            method: self.method.clone(),
+            uri: self.uri.clone(),
+            upstream: self.upstream.clone(),
+            state: self.state.clone(),
+            marker: PhantomData,
+        }
+    }
     pub fn body(&self) -> &hyper::body::Bytes {
         &self.body
     }

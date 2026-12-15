@@ -1,0 +1,11 @@
+[package]
+name = "nancyrx-compiled-views"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+nancyrx = { path = "../../..", default-features = false }
+askama = "0.16"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt", "time"] }

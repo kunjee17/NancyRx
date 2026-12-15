@@ -38,6 +38,7 @@ mod errors;
 mod form_deserializer;
 mod formatters;
 mod handler;
+mod jinja_views;
 mod json_binding;
 mod lifecycle;
 #[cfg(feature = "macros")]
@@ -60,6 +61,8 @@ mod urls;
 mod validated_handler;
 mod validation;
 mod validation_rules;
+mod view_sources;
+mod views;
 mod xml_binding;
 
 use std::collections::HashSet;
@@ -889,3 +892,13 @@ pub use negotiation::{
 };
 
 pub use cache::{CachePolicy, JsonpConfiguration};
+
+pub use views::{
+    ViewBag, ViewEngine, ViewLimits, ViewModel, ViewRegistrationError, ViewRenderContext,
+    ViewSource, ViewSourceProvider, ViewTemplate, Views,
+};
+
+pub use view_sources::{DirectoryViews, EmbeddedViews};
+
+pub use jinja_views::JinjaEngine;
+pub use minijinja;
