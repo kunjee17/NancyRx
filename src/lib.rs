@@ -25,7 +25,9 @@ mod handler;
 #[cfg(feature = "macros")]
 mod macros;
 mod params;
+mod response;
 mod server;
+mod urls;
 
 use std::collections::HashMap;
 use std::convert::Infallible;
@@ -46,7 +48,9 @@ pub use handler::RouteHandler;
 pub use handler::WithContext;
 pub use hyper::StatusCode;
 pub use params::{ParameterError, ParameterValue, Parameters};
+pub use response::{ResponseBuilder, response};
 pub use server::serve;
+pub use urls::{HttpLinks, Url, UrlError, encode_component};
 
 /// The buffered response body used by the prototype.
 pub type Body = Full<Bytes>;
@@ -307,7 +311,7 @@ impl<B> Service<Request<B>> for Nancy {
     }
 
     fn call(&mut self, request: Request<B>) -> Self::Future {
-        ready(Ok(self.dispatch(request)))
+        ready(Ok(response::finalize(self.dispatch(request))))
     }
 }
 
