@@ -20,6 +20,7 @@ use nancyrx::nancy;
 "#
 )]
 
+mod browser;
 mod context;
 mod handler;
 #[cfg(feature = "macros")]
@@ -42,6 +43,7 @@ use hyper::{Method, Request};
 use tokio::net::ToSocketAddrs;
 use tower::Service;
 
+pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use context::Context;
 pub use handler::RouteHandler;
 #[doc(hidden)]
