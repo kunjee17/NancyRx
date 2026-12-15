@@ -26,6 +26,7 @@ mod constraints;
 mod context;
 mod environment;
 mod handler;
+mod lifecycle;
 #[cfg(feature = "macros")]
 mod macros;
 mod metadata;
@@ -64,6 +65,7 @@ pub use handler::RouteHandler;
 #[doc(hidden)]
 pub use handler::WithContext;
 pub use hyper::StatusCode;
+pub use lifecycle::{Application, Bootstrapper, Cleanup, LifecycleError, RequestInfo};
 pub use metadata::{MetadataModule, RouteId, RouteMetadata};
 pub use params::{ParameterError, ParameterValue, Parameters};
 pub use response::{ResponseBuilder, response};

@@ -1125,7 +1125,7 @@
       "title": "Implement startup hooks and application/request lifetimes",
       "issue": 20,
       "owner": "lifecycle",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Lifecycle-of-a-Nancy-Application",
         "https://github.com/NancyFx/Nancy/wiki/Bootstrapping-nancy",
@@ -1151,8 +1151,19 @@
         "--feature",
         "bootstrap"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/lifecycle.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "lifecycle"
+        ]
+      ]
     },
     {
       "id": "state",
