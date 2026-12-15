@@ -1397,7 +1397,7 @@
       "title": "Bind route, query and URL-encoded form values to typed models",
       "issue": 26,
       "owner": "binding",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Model-binding",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding",
@@ -1422,8 +1422,19 @@
         "--feature",
         "queryform"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/binding.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "binding"
+        ]
+      ]
     },
     {
       "id": "jsonbind",

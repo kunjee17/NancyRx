@@ -229,3 +229,5 @@ takes precedence over its stored response. This state never crosses requests.
 Status handlers and safe failure rendering are documented in [errors](docs/errors.md).
 
 Async routes, hooks and cancellation are documented in [async](docs/async.md).
+
+Typed route, query and form binding is documented in [binding](docs/binding.md).

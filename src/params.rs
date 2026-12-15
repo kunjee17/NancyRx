@@ -59,6 +59,11 @@ impl Parameters {
         self.insert(name.clone(), value.text);
         self.typed.insert(name, value.typed);
     }
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &[ParameterValue])> {
+        self.values
+            .iter()
+            .map(|(name, values)| (name.as_str(), values.as_slice()))
+    }
     pub fn contains_key(&self, name: &str) -> bool {
         self.values.contains_key(name)
     }

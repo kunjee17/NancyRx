@@ -23,14 +23,23 @@ impl IntoResponse for Vec<u8> {
         Bytes::from(self).into_response()
     }
 }
-impl<R: IntoResponse, E: std::fmt::Display> IntoResponse for Result<R, E> {
+impl<R: IntoResponse, E: std::fmt::Display + 'static> IntoResponse for Result<R, E> {
     fn into_response(self) -> Response {
         match self {
             Ok(value) => value.into_response(),
-            Err(error) => crate::pipeline::error_response(crate::RequestError::new(
-                crate::ErrorStage::Handler,
-                error.to_string(),
-            )),
+            Err(error) => {
+                let value = &error as &dyn std::any::Any;
+                if let Some(error) = value.downcast_ref::<crate::BindingError>() {
+                    return error.clone().into_response();
+                }
+                if let Some(error) = value.downcast_ref::<crate::RequestError>() {
+                    return error.clone().response();
+                }
+                crate::pipeline::error_response(crate::RequestError::new(
+                    crate::ErrorStage::Handler,
+                    error.to_string(),
+                ))
+            }
         }
     }
 }

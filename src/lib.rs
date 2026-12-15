@@ -21,6 +21,7 @@ use nancyrx::nancy;
 )]
 
 mod asynchronous;
+mod binding;
 mod browser;
 mod catalog;
 mod constraints;
@@ -28,6 +29,7 @@ mod context;
 mod dependencies;
 mod environment;
 mod errors;
+mod form_deserializer;
 mod handler;
 mod lifecycle;
 #[cfg(feature = "macros")]
@@ -61,6 +63,7 @@ use tokio::net::ToSocketAddrs;
 use tower::Service;
 
 pub use asynchronous::{AsyncRouteHandler, CancellationToken, RequestControl, ResponseFuture};
+pub use binding::{BindingConfiguration, BindingError, FieldError};
 pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use catalog::ModuleCatalog;
 pub use constraints::{Constraint, ConstraintValue, RouteDateTime, RouteVersion};
