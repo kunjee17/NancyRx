@@ -47,6 +47,7 @@ mod selection;
 mod server;
 mod transport;
 mod urls;
+mod xml_binding;
 
 use std::collections::HashSet;
 use std::convert::Infallible;
