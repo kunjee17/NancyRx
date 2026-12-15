@@ -1,0 +1,95 @@
+//! Buffered response construction with validated HTTP metadata.
+use crate::{Body, IntoResponse, Response, StatusCode};
+use http_body_util::Full;
+use hyper::body::Bytes;
+
+impl IntoResponse for () {
+    fn into_response(self) -> Response {
+        StatusCode::OK.into_response()
+    }
+}
+impl IntoResponse for Bytes {
+    fn into_response(self) -> Response {
+        let mut response = Response::new(Full::new(self));
+        response.headers_mut().insert(
+            http::header::CONTENT_TYPE,
+            http::HeaderValue::from_static("application/octet-stream"),
+        );
+        response
+    }
+}
+impl IntoResponse for Vec<u8> {
+    fn into_response(self) -> Response {
+        Bytes::from(self).into_response()
+    }
+}
+impl<R: IntoResponse, E> IntoResponse for Result<R, E> {
+    fn into_response(self) -> Response {
+        match self {
+            Ok(value) => value.into_response(),
+            Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        }
+    }
+}
+
+/// Customize a converted body. Headers append, so repeated Set-Cookie is retained.
+pub struct ResponseBuilder {
+    builder: http::response::Builder,
+    body: Body,
+}
+pub fn response(value: impl IntoResponse) -> ResponseBuilder {
+    let (parts, body) = value.into_response().into_parts();
+    let mut builder = http::Response::builder()
+        .status(parts.status)
+        .version(parts.version);
+    *builder.headers_mut().unwrap() = parts.headers;
+    *builder.extensions_mut().unwrap() = parts.extensions;
+    ResponseBuilder { builder, body }
+}
+impl ResponseBuilder {
+    pub fn status(mut self, status: u16) -> Self {
+        self.builder = self.builder.status(status);
+        self
+    }
+    pub fn header(mut self, name: &str, value: &str) -> Self {
+        self.builder = self.builder.header(name, value);
+        self
+    }
+    /// Replace the content type instead of appending a second value.
+    pub fn content_type(mut self, value: &str) -> Self {
+        if let Some(headers) = self.builder.headers_mut() {
+            headers.remove(http::header::CONTENT_TYPE);
+        }
+        self.header("content-type", value)
+    }
+    pub fn build(self) -> Result<Response, http::Error> {
+        self.builder.body(self.body).map(finalize)
+    }
+}
+
+pub(crate) fn finalize(mut response: Response) -> Response {
+    let status = response.status();
+    if status.is_informational()
+        || [
+            StatusCode::NO_CONTENT,
+            StatusCode::RESET_CONTENT,
+            StatusCode::NOT_MODIFIED,
+        ]
+        .contains(&status)
+    {
+        *response.body_mut() = Full::new(Bytes::new());
+        response
+            .headers_mut()
+            .remove(http::header::TRANSFER_ENCODING);
+        if status != StatusCode::NOT_MODIFIED {
+            response.headers_mut().remove(http::header::CONTENT_LENGTH);
+        }
+        if status == StatusCode::RESET_CONTENT {
+            response.headers_mut().insert(
+                http::header::CONTENT_LENGTH,
+                http::HeaderValue::from_static("0"),
+            );
+        }
+    }
+    response
+}

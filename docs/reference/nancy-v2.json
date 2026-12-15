@@ -494,7 +494,7 @@
       "title": "Define response conversion and HTTP metadata contracts",
       "issue": 6,
       "owner": "foundation",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Response.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ResponseExtensions.cs",
@@ -520,8 +520,18 @@
         "--feature",
         "response"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/responses.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "responses"
+        ]
+      ]
     },
     {
       "id": "browser",
