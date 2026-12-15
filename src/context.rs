@@ -13,6 +13,7 @@ pub struct Context<'a> {
     /// The selected route template rather than the concrete request path.
     pub route: &'a RouteInfo,
     pub(crate) application_base: &'a str,
+    pub(crate) environment: &'a crate::Environment,
     headers: &'a HeaderMap,
     method: &'a Method,
     uri: &'a Uri,
@@ -79,6 +80,7 @@ impl<'a> Context<'a> {
         route: &'a RouteInfo,
         defaults: &Parameters,
         application_base: &'a str,
+        environment: &'a crate::Environment,
     ) -> Result<Self, ()> {
         let captures = params.overlay(defaults);
 
@@ -87,6 +89,7 @@ impl<'a> Context<'a> {
             query: Parameters::from_query(request.uri().query().unwrap_or_default())?,
             route,
             application_base,
+            environment,
             headers: request.headers(),
             method: request.method(),
             uri: request.uri(),
