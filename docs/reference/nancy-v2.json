@@ -767,7 +767,7 @@
       "title": "Implement greedy route captures",
       "issue": 12,
       "owner": "routing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/GreedyCaptureNode.cs"
@@ -791,8 +791,22 @@
         "--feature",
         "greedy"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/greedy.rs",
+        "tests/captures.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "greedy",
+          "--test",
+          "captures"
+        ]
+      ]
     },
     {
       "id": "regex",

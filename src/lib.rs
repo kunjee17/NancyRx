@@ -28,11 +28,11 @@ mod handler;
 mod macros;
 mod optional;
 mod params;
+mod pattern;
 mod response;
 mod server;
 mod urls;
 
-use std::collections::HashMap;
 use std::collections::HashSet;
 use std::convert::Infallible;
 use std::future::{Ready, ready};
@@ -137,8 +137,7 @@ impl Route {
 
 #[derive(Clone, Default)]
 struct Routes {
-    matcher: HashMap<Method, matchit::Router<String>>,
-    by_path: HashMap<(Method, String), Route>,
+    entries: Vec<(pattern::Pattern, Route)>,
 }
 
 /// A group of routes under an application-relative URL prefix.
@@ -151,7 +150,7 @@ struct Routes {
 pub struct Nancy {
     prefix: Arc<str>,
     routes: Arc<Routes>,
-    own_paths: Arc<Vec<(Method, String)>>,
+    own_paths: Arc<Vec<usize>>,
     before: Arc<Vec<BeforeHook>>,
     state: Arc<Vec<StateFactory>>,
     identity: Option<String>,
@@ -222,8 +221,8 @@ impl Nancy {
                 defaults,
                 ..route.clone()
             };
-            self.register(variant.clone(), route);
-            Arc::make_mut(&mut self.own_paths).push((method.clone(), variant));
+            let index = self.register(variant, route);
+            Arc::make_mut(&mut self.own_paths).push(index);
         }
         self
     }
@@ -306,7 +305,7 @@ impl Nancy {
         }));
         let routes = Arc::make_mut(&mut self.routes);
         for path in self.own_paths.iter() {
-            routes.by_path.get_mut(path).unwrap().before = Arc::clone(&self.before);
+            routes.entries[*path].1.before = Arc::clone(&self.before);
         }
         self
     }
@@ -335,8 +334,8 @@ impl Nancy {
                 "duplicate module identity: {id}"
             );
         }
-        for (path, route) in module.routes.by_path.iter() {
-            self.register(path.1.clone(), route.clone());
+        for (pattern, route) in module.routes.entries.iter() {
+            self.register(pattern.template.clone(), route.clone());
         }
         self
     }
@@ -351,14 +350,8 @@ impl Nancy {
         assert!(ids.insert(id.to_owned()), "duplicate module identity: {id}");
         self.identity = Some(id.to_owned());
         for path in self.own_paths.iter() {
-            Arc::make_mut(
-                &mut Arc::make_mut(&mut self.routes)
-                    .by_path
-                    .get_mut(path)
-                    .unwrap()
-                    .description,
-            )
-            .module_identity = self.identity.clone();
+            Arc::make_mut(&mut Arc::make_mut(&mut self.routes).entries[*path].1.description)
+                .module_identity = self.identity.clone();
         }
         self
     }
@@ -375,11 +368,7 @@ impl Nancy {
             }
         }));
         for path in self.own_paths.iter() {
-            Arc::make_mut(&mut self.routes)
-                .by_path
-                .get_mut(path)
-                .unwrap()
-                .state = Arc::clone(&self.state);
+            Arc::make_mut(&mut self.routes).entries[*path].1.state = Arc::clone(&self.state);
         }
         self
     }
@@ -388,9 +377,9 @@ impl Nancy {
     pub fn routes(&self) -> Vec<&RouteInfo> {
         let mut routes: Vec<_> = self
             .routes
-            .by_path
-            .values()
-            .map(|r| r.description.as_ref())
+            .entries
+            .iter()
+            .map(|(_, r)| r.description.as_ref())
             .collect();
         routes.sort_by(|a, b| {
             a.pattern
@@ -410,62 +399,71 @@ impl Nancy {
         serve(listener, self).await
     }
 
-    fn register(&mut self, path: String, route: Route) {
+    fn register(&mut self, path: String, route: Route) -> usize {
+        let compiled = pattern::Pattern::compile(&path);
         let routes = Arc::make_mut(&mut self.routes);
-        let method = route.description.method.clone();
-        let key = (method.clone(), path.clone());
-        assert!(
-            !routes.by_path.contains_key(&key),
-            "duplicate {method} route: {path}"
-        );
-        routes
-            .matcher
-            .entry(method.clone())
-            .or_default()
-            .insert(path.clone(), path.clone())
-            .unwrap_or_else(|error| {
-                panic!("invalid or conflicting {method} route {path}: {error}")
-            });
-        routes.by_path.insert(key, route);
+        let method = &route.description.method;
+        for (pattern, existing) in &routes.entries {
+            if existing.description.method == *method {
+                assert!(pattern.template != path, "duplicate {method} route: {path}");
+                assert!(
+                    pattern.shape != compiled.shape,
+                    "invalid or conflicting {method} route {path}: equivalent capture shape"
+                );
+            }
+        }
+        let index = routes.entries.len();
+        routes.entries.push((compiled, route));
+        index
     }
 
     fn dispatch<B>(&self, request: Request<B>) -> Response {
-        let matched = self
+        if request.uri().path().len() > 16384 {
+            return StatusCode::URI_TOO_LONG.into_response();
+        }
+        let mut matches: Vec<_> = self
             .routes
-            .matcher
-            .get(request.method())
-            .and_then(|router| router.at(request.uri().path()).ok());
-        let Some(matched) = matched else {
-            return self.unmatched(request.method(), request.uri().path());
-        };
-        let route = &self.routes.by_path[&(request.method().clone(), matched.value.clone())];
-        let Ok(context) = Context::for_request(
-            &request,
-            &matched.params,
-            &route.description,
-            &route.defaults,
-        ) else {
-            return text_response(
-                Bytes::from_static(b"Invalid path parameter\n"),
-                StatusCode::BAD_REQUEST,
-            );
-        };
-        route.respond(&context)
-    }
-
-    fn unmatched(&self, method: &Method, path: &str) -> Response {
-        let mut allowed: Vec<_> = self
-            .routes
-            .matcher
+            .entries
             .iter()
-            .filter(|(_, router)| router.at(path).is_ok())
-            .map(|(method, _)| method.as_str())
+            .enumerate()
+            .filter_map(|(index, (pattern, _))| {
+                pattern
+                    .capture(request.uri().path())
+                    .map(|params| (index, params))
+            })
+            .collect();
+        matches.sort_by(|(a, _), (b, _)| {
+            self.routes.entries[*b]
+                .0
+                .score
+                .cmp(&self.routes.entries[*a].0.score)
+        });
+        if let Some((index, params)) = matches.iter().find(|(index, _)| {
+            self.routes.entries[*index].1.description.method == *request.method()
+        }) {
+            let route = &self.routes.entries[*index].1;
+            let Ok(context) = Context::for_request(
+                &request,
+                params.clone(),
+                &route.description,
+                &route.defaults,
+            ) else {
+                return text_response(
+                    Bytes::from_static(b"Invalid path parameter\n"),
+                    StatusCode::BAD_REQUEST,
+                );
+            };
+            return route.respond(&context);
+        }
+        let mut allowed: Vec<_> = matches
+            .iter()
+            .map(|(index, _)| self.routes.entries[*index].1.description.method.as_str())
             .collect();
         allowed.sort_unstable();
+        allowed.dedup();
         if allowed.is_empty() {
             return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
         }
-        debug_assert!(!allowed.contains(&method.as_str()));
         let mut response = text_response(
             Bytes::from_static(b"Method not allowed\n"),
             StatusCode::METHOD_NOT_ALLOWED,

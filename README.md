@@ -93,8 +93,7 @@ is disabled by default. Native server applications are the current target;
 WASM is deferred.
 
 Route registration happens at construction time, and service clones share the
-route table. Static string bodies use shared bytes. The prototype uses a radix
-router and dynamically dispatched handler/hook calls; captured values are decoded
+route table. Static string bodies use shared bytes. The prototype uses startup-compiled route matchers and dynamically dispatched handler/hook calls; captured values are decoded
 into request-local strings. This is not a zero-overhead
 claim. Startup latency, throughput, tail latency and memory use need release-mode
 measurements as the framework grows. Fast startup and performance are design

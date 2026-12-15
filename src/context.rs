@@ -74,14 +74,11 @@ impl<'a> Context<'a> {
 
     pub(crate) fn for_request<B>(
         request: &'a Request<B>,
-        params: &matchit::Params<'_, '_>,
+        params: Parameters,
         route: &'a RouteInfo,
         defaults: &Parameters,
     ) -> Result<Self, ()> {
-        let mut captures = defaults.clone();
-        for (name, value) in params.iter() {
-            captures.insert(name, decode_component(value)?);
-        }
+        let captures = params.decode_into(defaults)?;
 
         Ok(Self {
             params: captures,
