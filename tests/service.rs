@@ -33,7 +33,7 @@ impl Clone for Gate {
     }
 }
 
-impl<B> Service<Request<B>> for Gate {
+impl<B: nancyrx::RequestBody> Service<Request<B>> for Gate {
     type Response = Response;
     type Error = std::io::Error;
     type Future = Pin<Box<dyn Future<Output = Result<Response, Self::Error>> + Send>>;

@@ -322,7 +322,10 @@ impl Nancy {
             Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         }
     }
-    pub(crate) fn dispatch_pipeline<B>(&self, request: &http::Request<B>) -> Response {
+    pub(crate) async fn dispatch_pipeline(
+        &self,
+        request: &http::Request<hyper::body::Bytes>,
+    ) -> Response {
         let route = crate::metadata::unresolved(request.method().clone());
         let Ok(context) = Context::for_request(
             request,
@@ -335,11 +338,17 @@ impl Nancy {
             return StatusCode::BAD_REQUEST.into_response();
         };
         let mut execution = Execution { context };
+        if let Some(error) = request.extensions().get::<RequestError>() {
+            return self.pipeline_error(&execution.context, error.clone());
+        }
         let result = match self.global_pipeline.run_before(&execution.context) {
             Ok(Some(response)) => Ok(response),
-            Ok(None) => protected(ErrorStage::Handler, || {
-                Ok(self.dispatch_core(request, &mut execution))
-            }),
+            Ok(None) => {
+                guarded(ErrorStage::Handler, async {
+                    self.dispatch_core(request, &mut execution).await
+                })
+                .await
+            }
             Err(error) => Err(error),
         };
         let mut response = match result {
@@ -357,4 +366,18 @@ impl Nancy {
         }
         response
     }
+}
+
+pub(crate) async fn guarded<F: std::future::Future>(
+    stage: ErrorStage,
+    future: F,
+) -> Result<F::Output, RequestError> {
+    let mut future = Box::pin(future);
+    std::future::poll_fn(move |cx| {
+        match catch_unwind(AssertUnwindSafe(|| future.as_mut().poll(cx))) {
+            Ok(poll) => poll.map(Ok),
+            Err(_) => std::task::Poll::Ready(Err(RequestError::new(stage, "callback panicked"))),
+        }
+    })
+    .await
 }

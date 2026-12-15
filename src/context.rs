@@ -36,6 +36,7 @@ pub struct Context<'a> {
     pub route: Arc<RouteInfo>,
     pub(crate) application_base: String,
     pub(crate) environment: Arc<Environment>,
+    body: hyper::body::Bytes,
     headers: HeaderMap,
     method: Method,
     uri: Uri,
@@ -44,6 +45,26 @@ pub struct Context<'a> {
     marker: PhantomData<&'a ()>,
 }
 impl Context<'_> {
+    pub fn body(&self) -> &hyper::body::Bytes {
+        &self.body
+    }
+    pub(crate) fn request(&self) -> Request<hyper::body::Bytes> {
+        let mut request = Request::new(self.body.clone());
+        *request.method_mut() = self.method.clone();
+        *request.uri_mut() = self.uri.clone();
+        *request.headers_mut() = self.headers.clone();
+        *request.extensions_mut() = self.upstream.clone();
+        request
+    }
+    pub(crate) fn refresh(&mut self, request: &Request<hyper::body::Bytes>) -> Result<(), ()> {
+        self.body = request.body().clone();
+        self.headers = request.headers().clone();
+        self.method = request.method().clone();
+        self.uri = request.uri().clone();
+        self.query = Parameters::from_query(request.uri().query().unwrap_or_default())?;
+        self.upstream = request.extensions().clone();
+        Ok(())
+    }
     pub fn param(&self, name: &str) -> Option<&str> {
         self.params.get(name)
     }
@@ -127,8 +148,8 @@ impl Context<'_> {
     }
 }
 impl Context<'static> {
-    pub(crate) fn for_request<B>(
-        request: &Request<B>,
+    pub(crate) fn for_request(
+        request: &Request<hyper::body::Bytes>,
         params: Parameters,
         route: &RouteInfo,
         defaults: &Parameters,
@@ -141,6 +162,7 @@ impl Context<'static> {
             route: Arc::new(route.clone()),
             application_base: application_base.into(),
             environment: environment.clone(),
+            body: request.body().clone(),
             headers: request.headers().clone(),
             method: request.method().clone(),
             uri: request.uri().clone(),
