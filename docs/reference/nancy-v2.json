@@ -1618,7 +1618,7 @@
       "title": "Expose custom binders, field-name converters and deserializers",
       "issue": 31,
       "owner": "binding",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Extending-Serialization-with-Converters",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ModelBinding",
@@ -1643,8 +1643,19 @@
         "--feature",
         "custombind"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/custom_binding.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "custom_binding"
+        ]
+      ]
     },
     {
       "id": "validation",

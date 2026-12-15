@@ -239,3 +239,5 @@ XML body mapping and safety limits are documented in [XML binding](docs/xml-bind
 Multipart forms and owned file bodies are documented in [multipart](docs/multipart.md).
 
 Existing-model updates and exclusions are documented in [binding policy](docs/binding-policy.md).
+
+Custom model/media binders, aliases and converters are documented in [custom binding](docs/custom-binding.md).
