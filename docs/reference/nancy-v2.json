@@ -631,7 +631,7 @@
       "title": "Implement module-scoped literal routes and HTTP verbs",
       "issue": 9,
       "owner": "routing",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
         "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
@@ -656,8 +656,22 @@
         "--feature",
         "routes"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/verbs.rs",
+        "tests/hello_world.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "verbs",
+          "--test",
+          "hello_world"
+        ]
+      ]
     },
     {
       "id": "captures",
