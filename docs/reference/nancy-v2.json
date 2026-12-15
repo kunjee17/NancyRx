@@ -538,7 +538,7 @@
       "title": "Build an in-memory application testing client",
       "issue": 7,
       "owner": "testing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Testing-your-application",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Testing",
@@ -563,8 +563,21 @@
         "--feature",
         "browser"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/browser.rs",
+        "tests/service.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "browser",
+          "--test",
+          "service"
+        ]
+      ]
     },
     {
       "id": "modules",
