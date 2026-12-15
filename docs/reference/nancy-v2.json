@@ -813,7 +813,7 @@
       "title": "Implement regex and composite route segments",
       "issue": 13,
       "owner": "routing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/RegExNode.cs",
@@ -839,8 +839,18 @@
         "--feature",
         "regex"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/regex_routes.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "regex_routes"
+        ]
+      ]
     },
     {
       "id": "constraints",

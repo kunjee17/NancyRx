@@ -81,3 +81,26 @@ are limited to 8192 bytes, compiled patterns/cache to 1 MiB each, nesting to 64,
 and request paths to 16384 bytes (414 above that). Matching currently scans the
 registered routes; this is a functional routing baseline, not a throughput claim.
 Nancy has no equivalent declared resource limits; they are explicit Rust bounds.
+
+## Regex and composite segments
+
+`/regex/(?<foo>\d{2,4})/{bar}` supports named regex captures, matching the Nancy 2
+fixture in `DefaultRouteResolverFixture`. Noncapturing forms such as `(?:cat|dog)`
+also work. Each segment expression matches its entire segment. Unlike Nancy's
+unanchored `RegExNode`, incidental substrings do not match. Expressions operate
+on decoded UTF-8 segments; a decoded slash stays inside its original segment.
+The original encoded URI remains available on context.
+
+`/files/{file}.{extension}` combines literals and captures, allowing empty
+composite parts as Nancy does. Captures are greedy within the segment, so
+`archive.tar.gz` yields `archive.tar` and `gz`. Whole-path expressions use the
+Nancy form `/^(?:(?<name>[a-z]+)/(?<action>[a-z]+))$`; this consumes the remaining
+path after its preceding slash, can follow a module prefix, and must come last.
+Optional segments can precede ordinary regex segments.
+
+The Rust `regex` dialect supports named/noncapturing groups and Unicode classes,
+but rejects .NET look-around and backreferences. Invalid/unsupported expressions
+fail at construction with a dialect diagnostic. Compilation retains the 1 MiB
+pattern/cache and depth-64 bounds, plus a 128-segment template limit. The path
+limit is 16384 encoded bytes. The engine avoids backtracking; adversarial nested
+repetition and long-input cases are integration-tested without timing assertions.
