@@ -151,19 +151,17 @@ impl<'de> de::Deserializer<'de> for Deserializer {
         visitor: V,
     ) -> Result<V::Value, BindingError> {
         if let Value::Object(map) = self.value {
-            self.value = Value::Object(
-                map.into_iter()
-                    .map(|(key, value)| {
-                        (
-                            fields
-                                .iter()
-                                .find(|field| field.eq_ignore_ascii_case(&key))
-                                .map_or(key.clone(), |f| (*f).into()),
-                            value,
-                        )
-                    })
-                    .collect(),
-            );
+            let mut normalized = Map::new();
+            for (key, value) in map {
+                let key = fields
+                    .iter()
+                    .find(|field| field.eq_ignore_ascii_case(&key))
+                    .map_or(key.clone(), |f| (*f).into());
+                if normalized.insert(key.clone(), value).is_some() {
+                    return Err(BindingError::field(key, "duplicate_field").at(&self.path));
+                }
+            }
+            self.value = Value::Object(normalized);
         }
         self.deserialize_any(visitor)
     }

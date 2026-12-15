@@ -158,6 +158,7 @@ impl ComponentConfiguration for RouteConfiguration {
             .map_err(|e| ConfigurationError(e.to_string()))
     }
 }
+#[doc = include_str!("../docs/json-binding.md")]
 #[derive(Clone, Debug)]
 pub struct JsonConfiguration {
     pub retain_casing: bool,
@@ -179,6 +180,9 @@ impl Default for JsonConfiguration {
 }
 impl ComponentConfiguration for JsonConfiguration {
     fn validate(&self) -> Result<(), ConfigurationError> {
+        if self.max_depth > 128 {
+            return Err(ConfigurationError("JSON depth must be at most 128".into()));
+        }
         limits(self.max_body_bytes, self.max_depth)
     }
 }
