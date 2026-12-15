@@ -32,6 +32,7 @@ mod cache;
 mod catalog;
 mod constraints;
 mod context;
+mod culture;
 mod dependencies;
 mod environment;
 mod errors;
@@ -41,6 +42,7 @@ mod handler;
 mod jinja_views;
 mod json_binding;
 mod lifecycle;
+mod localization;
 #[cfg(feature = "macros")]
 mod macros;
 mod metadata;
@@ -51,11 +53,13 @@ mod optional;
 mod params;
 mod pattern;
 mod pipeline;
+mod resources;
 mod response;
 mod routing;
 mod selection;
 mod serializers;
 mod server;
+mod static_content;
 mod transport;
 mod urls;
 mod validated_handler;
@@ -619,9 +623,11 @@ impl Nancy {
             );
             if let Ok(uri) = uri.parse() {
                 *stripped.uri_mut() = uri;
-                stripped
-                    .extensions_mut()
-                    .insert(OriginalRequestUri(request.uri().clone()));
+                if stripped.extensions().get::<OriginalRequestUri>().is_none() {
+                    stripped
+                        .extensions_mut()
+                        .insert(OriginalRequestUri(request.uri().clone()));
+                }
                 stripped
                     .extensions_mut()
                     .insert(negotiation::ExtensionMedia(media));
@@ -898,6 +904,10 @@ pub use views::{
     ViewSource, ViewSourceProvider, ViewTemplate, Views,
 };
 
+pub use culture::{CultureFormatting, CultureSource, Cultures, RequestCulture, SessionCulture};
+pub use localization::{TextResourceProvider, TextResources};
+pub use resources::{ExecutableRoot, ResourceError, RootPath, RootPathProvider, RootedViews};
+pub use static_content::{Favicon, StaticContent};
 pub use view_sources::{DirectoryViews, EmbeddedViews};
 
 pub use jinja_views::JinjaEngine;

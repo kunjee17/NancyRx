@@ -133,6 +133,13 @@ impl ViewTemplate for JinjaTemplate {
             },
         );
         let csrf = context.bridge();
+        let texts = context.bridge();
+        environment.add_function("text", move |key: String| -> Result<String, Error> {
+            texts
+                .text(&key)
+                .map(|text| text.unwrap_or(key))
+                .map_err(helper_error)
+        });
         environment.add_function("anti_forgery", move || -> Result<Value, Error> {
             csrf.helper("AntiForgeryToken", "")
                 .map(Value::from_safe_string)

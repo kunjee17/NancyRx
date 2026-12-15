@@ -23,6 +23,9 @@ required-features = ["macros"]
 
 [dependencies]
 cap-std = "4"
+cap-fs-ext = "4"
+mime_guess = "2"
+cookie = { version = "0.18", features = ["percent-encode"] }
 minijinja = { version = "3.1", features = ["fuel", "serde"] }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 rust_decimal = { version = "1", default-features = false, features = ["std"] }

@@ -439,7 +439,33 @@ impl Nancy {
             return StatusCode::BAD_REQUEST.into_response();
         };
         let mut execution = Execution { context };
-        let response = self.dispatch_execution(request, &mut execution).await;
+        let mut request = request.clone();
+        if request.extensions().get::<RequestError>().is_none() {
+            match crate::culture::prepare(&mut execution.context).await {
+                Ok(Some(uri)) => {
+                    let original = request.uri().clone();
+                    request
+                        .extensions_mut()
+                        .insert(crate::OriginalRequestUri(original));
+                    *request.uri_mut() = uri;
+                    if execution.context.refresh(&request).is_err() {
+                        return StatusCode::BAD_REQUEST.into_response();
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => return self.pipeline_error(&execution.context, error).await,
+            }
+        }
+        if request.extensions().get::<RequestError>().is_none()
+            && let Some(content) = self.environment.get::<crate::StaticContent>()
+        {
+            match content.respond(&execution.context).await {
+                Ok(Some(response)) => return response,
+                Ok(None) => {}
+                Err(error) => return self.pipeline_error(&execution.context, error).await,
+            }
+        }
+        let response = self.dispatch_execution(&request, &mut execution).await;
         let response = match crate::cache::jsonp(&execution.context, response).await {
             Ok(response) => response,
             Err(error) => self.pipeline_error(&execution.context, error).await,
@@ -475,7 +501,15 @@ impl Nancy {
             failure.status = error.status;
             return self.pipeline_error(&execution.context, failure).await;
         }
-        let result = match self.global_pipeline.run_before(&execution.context).await {
+        let favicon = match self.environment.get::<crate::StaticContent>() {
+            Some(content) => content.favicon_response(&execution.context),
+            None => Ok(None),
+        };
+        let before = match favicon {
+            Ok(None) => self.global_pipeline.run_before(&execution.context).await,
+            other => other,
+        };
+        let result = match before {
             Ok(Some(response)) => Ok(response),
             Ok(None) => {
                 guarded(ErrorStage::Handler, async {

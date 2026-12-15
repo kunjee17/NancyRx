@@ -265,3 +265,10 @@ Runtime templates use MiniJinja through `Views::new()` and `ctx.view(...)` or
 `Views::precompiled_typed`. See [views and migration](docs/views.md) and run
 `just view-fixtures` to verify deployment without template sources.
 Other template engines, including Tera, are tracked as optional integrations.
+
+See [resource roots and public assets](docs/resources.md) and
+[request culture and localization](docs/localization.md) for static mappings,
+embedded resources, locale selection and translated texts.
+
+Run `cargo run --example localized_assets` for a source-free asset bundle and
+localized MiniJinja page. Visit `/`, `/fr/` and `/assets/app.css`.

@@ -459,7 +459,10 @@ impl Views {
         }
         bases.push(format!("views/{requested}"));
         bases.push(requested);
-        let culture = ctx.extension::<crate::ValidationLocale>().map(|c| c.0);
+        let culture = ctx
+            .extension::<crate::RequestCulture>()
+            .map(|c| c.name)
+            .or_else(|| ctx.extension::<crate::ValidationLocale>().map(|c| c.0));
         let bases: Vec<_> = bases
             .into_iter()
             .flat_map(|base| {
@@ -687,7 +690,7 @@ impl ViewRenderContext<'_> {
         Ok(())
     }
     pub fn context_value(&self) -> Value {
-        serde_json::json!({"Request":{"Path":self.request.path(),"Method":self.request.method().as_str()},"ViewBag":self.request.extension::<ViewBag>().unwrap_or_default().0,"Culture":self.request.extension::<crate::ValidationLocale>().map(|c|c.0).unwrap_or_default()})
+        serde_json::json!({"Request":{"Path":self.request.path(),"Method":self.request.method().as_str()},"ViewBag":self.request.extension::<ViewBag>().unwrap_or_default().0,"Culture":self.request.culture().name})
     }
 }
 
@@ -700,6 +703,9 @@ pub(crate) struct RenderBridge {
     session: Session,
 }
 impl RenderBridge {
+    pub(crate) fn text(&self, key: &str) -> Result<Option<String>, RequestError> {
+        self.request.text(key)
+    }
     pub(crate) fn helper(&self, name: &str, argument: &str) -> Result<String, RequestError> {
         let context = ViewRenderContext {
             request: &self.request,
