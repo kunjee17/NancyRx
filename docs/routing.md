@@ -20,17 +20,17 @@ conflicting capture patterns under the same method fail at construction.
 Matching uses the path without its query. An unknown path returns 404; a path
 with routes under other methods returns 405 and a sorted, deduplicated `Allow`
 header. Each method has an independent matcher, so a literal route under POST
-cannot hide a GET capture. Automatic HEAD fallback and OPTIONS are tracked
-separately; this increment supports explicitly registered methods.
+cannot hide a GET capture. HEAD and OPTIONS behavior is described below.
 
-The original hello-world example stays unchanged. At this stage matching is
-case-sensitive, and trailing/repeated slashes are significant; configuration
-and Nancy's default normalization are addressed by the route-configuration issue.
+The original hello-world example stays unchanged. Nancy 2 defaults use
+case-insensitive literals and remove empty segments. See
+[routing configuration](routing-configuration.md) for strict matching, application
+bases, custom resolution and immutable cache snapshots.
 
 ## Named captures and URL round trips
 
-`/users/{user}/posts/{post}` requires nonempty segments. Captures are UTF-8
-decoded exactly once after matching the encoded path; `+` stays a plus in paths.
+`/users/{user}/posts/{post}` requires nonempty segments. Raw URI segments are UTF-8
+decoded exactly once before matching; `+` stays a plus in paths.
 `ctx.params["user"]` offers the minimal syntax, while `get` and `parse::<T>`
 provide fallible access. `ctx.path()` retains the original encoded path and
 `ctx.route.pattern` retains the template for diagnostics without substituting data.
@@ -55,8 +55,9 @@ value overrides the default and is decoded once. `/api/{lang?en}/users/{id}`
 supports the optional segment in the middle, including a following required capture.
 The builder and macro use the same grammar.
 
-An empty segment is distinct from omission: `/users/` is not `/users` under the
-current strict slash policy. Optional captures must occupy a whole segment; names
+With strict routing, an empty segment is distinct from omission: `/users/`
+is not `/users`. The default Nancy 2 normalization removes empty segments, so
+both paths select an omitted optional value. Optional captures must occupy a whole segment; names
 use ASCII letters, digits or underscore. Duplicate capture names, malformed braces,
 queries outside captures, multiple `?` markers, and ambiguous expanded routes fail
 at startup. Adjacent optional captures that yield the same shape are ambiguous.

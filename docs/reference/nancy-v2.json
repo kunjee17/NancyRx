@@ -992,7 +992,7 @@
       "title": "Expose routing configuration and replaceable resolver components",
       "issue": 17,
       "owner": "routing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/RouteConfiguration.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/IRouteResolver.cs",
@@ -1018,8 +1018,18 @@
         "--feature",
         "routeconfig"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/route_config.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "route_config"
+        ]
+      ]
     },
     {
       "id": "metadata",

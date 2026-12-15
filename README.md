@@ -78,13 +78,14 @@ and a bound Tokio listener to `nancyrx::serve` when hosting a middleware stack.
 ## Prototype boundaries
 
 This is an API experiment for Nancy 2.x behavior, including features inherited
-from 1.x. It currently supports synchronous handlers, standard HTTP verb routes, named path
-captures and module-level before hooks. Async handlers, body binding, advanced
-graceful shutdown are
-future increments. Duplicate routes and malformed registration
-paths fail during construction. Route paths are exact and case-sensitive;
-trailing slashes remain significant. A module prefix `/api/` is normalized to
-`/api`, and its route `/` matches `/api/`.
+from 1.x. It supports synchronous handlers, standard HTTP verbs, named/optional/greedy
+and regex captures, typed constraints, conditional routes and module-level before
+hooks. Async handlers, body binding and graceful shutdown are future increments.
+Ambiguous unconditional routes and malformed declarations fail during construction.
+Nancy 2 defaults use case-insensitive literals and ignore empty path segments;
+`RouteConfiguration::strict()` preserves case and slash significance. A module
+prefix `/api/` is normalized to `/api`; its route `/` matches `/api` and `/api/`
+under the default policy. See [routing configuration](docs/routing-configuration.md).
 
 Ordinary Rust methods and the optional `nancy!` DSL build the same modules.
 The macro supplies context annotations and wraps response bodies in `move`
@@ -140,7 +141,7 @@ apply to all routes declared directly on that module, regardless of whether
 `before` appears before or after `get`. Included modules retain their own hooks;
 a parent's module hook does not become an application-wide hook. Callbacks can read request metadata and use typed request-local extensions. Synchronous callbacks must not block the executor.
 
-Captures are decoded as UTF-8 exactly once after matching the encoded path.
+Raw URI segments decode as UTF-8 exactly once before matching; their boundaries stay fixed.
 Invalid escapes/UTF-8 in captures return 400 before any hook executes. Encoded
 slashes stay capture data and do not change which route matched. Literal routes
 take precedence over named captures. Context-taking handlers use the explicit

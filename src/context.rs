@@ -6,12 +6,13 @@ use percent_encoding::percent_decode_str;
 
 /// Metadata and decoded path captures for one matched request.
 pub struct Context<'a> {
-    /// Captures are decoded once, after routing. Encoded slashes remain data.
+    /// URI segments decode once before matching. Encoded slashes remain data.
     pub params: Parameters,
     /// Decoded query values; repeated names preserve value order.
     pub query: Parameters,
     /// The selected route template rather than the concrete request path.
     pub route: &'a RouteInfo,
+    pub(crate) application_base: &'a str,
     headers: &'a HeaderMap,
     method: &'a Method,
     uri: &'a Uri,
@@ -77,6 +78,7 @@ impl<'a> Context<'a> {
         params: Parameters,
         route: &'a RouteInfo,
         defaults: &Parameters,
+        application_base: &'a str,
     ) -> Result<Self, ()> {
         let captures = params.overlay(defaults);
 
@@ -84,6 +86,7 @@ impl<'a> Context<'a> {
             params: captures,
             query: Parameters::from_query(request.uri().query().unwrap_or_default())?,
             route,
+            application_base,
             headers: request.headers(),
             method: request.method(),
             uri: request.uri(),

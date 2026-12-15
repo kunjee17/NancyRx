@@ -3,6 +3,7 @@ use nancyrx::{Browser, Context, Nancy, StatusCode};
 #[tokio::test]
 async fn optional_provided_omitted_and_default_values_follow_golden_paths() {
     let app = Nancy::new("/api")
+        .routing_config(nancyrx::RouteConfiguration::strict())
         .get("/users/{name?}", |ctx: &Context| {
             ctx.param("name").unwrap_or("absent").to_owned()
         })
@@ -41,9 +42,11 @@ async fn optional_provided_omitted_and_default_values_follow_golden_paths() {
 
 #[tokio::test]
 async fn optional_middle_segments_and_following_captures_are_independent() {
-    let app = Nancy::new("/api").get("/{lang?en}/users/{id}", |ctx: &Context| {
-        format!("{}:{}", ctx.params["lang"], ctx.params["id"])
-    });
+    let app = Nancy::new("/api")
+        .routing_config(nancyrx::RouteConfiguration::strict())
+        .get("/{lang?en}/users/{id}", |ctx: &Context| {
+            format!("{}:{}", ctx.params["lang"], ctx.params["id"])
+        });
     let browser = Browser::new(app);
     for (path, expected) in [
         ("/api/users/7", "en:7"),
