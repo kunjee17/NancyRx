@@ -857,7 +857,7 @@
       "title": "Implement built-in and custom route constraints",
       "issue": 14,
       "owner": "routing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Constraints",
@@ -882,8 +882,18 @@
         "--feature",
         "constraints"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/constraints.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "constraints"
+        ]
+      ]
     },
     {
       "id": "selection",

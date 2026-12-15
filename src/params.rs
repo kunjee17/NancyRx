@@ -38,17 +38,26 @@ impl std::error::Error for ParameterError {}
 #[derive(Clone, Debug, Default)]
 pub struct Parameters {
     values: HashMap<String, Vec<ParameterValue>>,
+    typed: HashMap<String, http::Extensions>,
 }
 
 impl Parameters {
     pub fn insert(&mut self, name: impl Into<String>, value: impl Into<ParameterValue>) {
-        self.values.insert(name.into(), vec![value.into()]);
+        let name = name.into();
+        self.typed.remove(&name);
+        self.values.insert(name, vec![value.into()]);
     }
     pub fn append(&mut self, name: impl Into<String>, value: impl Into<ParameterValue>) {
-        self.values
-            .entry(name.into())
-            .or_default()
-            .push(value.into());
+        let name = name.into();
+        self.typed.remove(&name);
+        self.values.entry(name).or_default().push(value.into());
+    }
+    pub fn typed<T: Send + Sync + 'static>(&self, name: &str) -> Option<&T> {
+        self.typed.get(name)?.get::<T>()
+    }
+    pub(crate) fn insert_matched(&mut self, name: String, value: crate::ConstraintValue) {
+        self.insert(name.clone(), value.text);
+        self.typed.insert(name, value.typed);
     }
     pub fn contains_key(&self, name: &str) -> bool {
         self.values.contains_key(name)
@@ -86,6 +95,7 @@ impl Parameters {
     pub(crate) fn overlay(self, defaults: &Self) -> Self {
         let mut result = defaults.clone();
         result.values.extend(self.values);
+        result.typed.extend(self.typed);
         result
     }
     pub(crate) fn from_query(query: &str) -> Result<Self, ()> {
