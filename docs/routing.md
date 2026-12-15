@@ -26,3 +26,22 @@ separately; this increment supports explicitly registered methods.
 The original hello-world example stays unchanged. At this stage matching is
 case-sensitive, and trailing/repeated slashes are significant; configuration
 and Nancy's default normalization are addressed by the route-configuration issue.
+
+## Named captures and URL round trips
+
+`/users/{user}/posts/{post}` requires nonempty segments. Captures are UTF-8
+decoded exactly once after matching the encoded path; `+` stays a plus in paths.
+`ctx.params["user"]` offers the minimal syntax, while `get` and `parse::<T>`
+provide fallible access. `ctx.path()` retains the original encoded path and
+`ctx.route.pattern` retains the template for diagnostics without substituting data.
+
+`/files/a%2Fb` matches `/files/{name}` with `name = "a/b"`; it does not become
+`/files/a/b`. `%252F` becomes the literal text `%2F`. Malformed escapes and
+invalid UTF-8 in captures produce 400 before hooks/state/handlers. An empty
+required segment produces 404. Query separators do not participate in path routing.
+
+This is a deliberate Rust safety contract: Nancy 2's resolver decodes the entire
+path before trie matching, whereas NancyRx retains encoded separators as data.
+Use `Url::route` with raw values to build reversible URLs. `tests/captures.rs`
+checks this property across generated Unicode and reserved-character combinations,
+plus empty-segment and malformed-encoding cases.

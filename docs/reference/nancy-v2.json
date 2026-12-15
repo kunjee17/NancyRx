@@ -678,7 +678,7 @@
       "title": "Capture route parameters and decode paths safely",
       "issue": 10,
       "owner": "routing",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Defining-routes",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/Trie/Nodes/CaptureNode.cs"
@@ -702,8 +702,21 @@
         "--feature",
         "captures"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/captures.rs",
+        "tests/context.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "captures",
+          "--test",
+          "context"
+        ]
+      ]
     },
     {
       "id": "optional",
