@@ -3,7 +3,9 @@ use nancyrx::{Browser, Context, Nancy, StatusCode};
 #[tokio::test]
 async fn greedy_capture_requires_one_or_more_nonempty_segments() {
     let browser = Browser::new(
-        Nancy::new("/files").get("/{path*}", |ctx: &Context| ctx.params["path"].clone()),
+        Nancy::new("/files")
+            .routing_config(nancyrx::RouteConfiguration::strict())
+            .get("/{path*}", |ctx: &Context| ctx.params["path"].clone()),
     );
     for (path, expected) in [
         ("/files/a", "a"),

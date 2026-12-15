@@ -31,6 +31,7 @@ mod optional;
 mod params;
 mod pattern;
 mod response;
+mod routing;
 mod selection;
 mod server;
 mod urls;
@@ -59,6 +60,10 @@ pub use handler::WithContext;
 pub use hyper::StatusCode;
 pub use params::{ParameterError, ParameterValue, Parameters};
 pub use response::{ResponseBuilder, response};
+pub use routing::{
+    MatchInput, ResolveRequest, RouteCandidate, RouteConfiguration, RouteMatcher,
+    RouteMatcherFactory, RouteResolver, RoutingError,
+};
 pub use rust_decimal::Decimal;
 pub use selection::{ConditionError, IntoCondition, RouteAmbiguity};
 pub use server::serve;
@@ -147,9 +152,11 @@ impl Route {
     }
 }
 
-#[derive(Clone, Default)]
-struct Routes {
+#[derive(Clone)]
+pub struct RouteCache {
+    id: u64,
     entries: Vec<(pattern::Pattern, Route)>,
+    custom: Vec<Option<Arc<dyn RouteMatcher>>>,
 }
 
 /// A group of routes under an application-relative URL prefix.
@@ -161,7 +168,7 @@ struct Routes {
 #[derive(Clone)]
 pub struct Nancy {
     prefix: Arc<str>,
-    routes: Arc<Routes>,
+    routes: Arc<RouteCache>,
     own_paths: Arc<Vec<usize>>,
     before: Arc<Vec<BeforeHook>>,
     state: Arc<Vec<StateFactory>>,
@@ -169,8 +176,9 @@ pub struct Nancy {
     module_ids: Arc<HashSet<String>>,
     constraints: Arc<constraints::Registry>,
     module_tag: Arc<()>,
-    explicit_head: bool,
-    disable_405: bool,
+    configuration: Arc<RouteConfiguration>,
+    matcher: Option<Arc<dyn RouteMatcherFactory>>,
+    resolver: Option<Arc<dyn RouteResolver>>,
 }
 
 impl Nancy {
@@ -183,7 +191,7 @@ impl Nancy {
         validate_path(prefix);
         Self {
             prefix: Arc::from(prefix.trim_end_matches('/')),
-            routes: Arc::new(Routes::default()),
+            routes: Arc::new(RouteCache::default()),
             own_paths: Arc::new(Vec::new()),
             before: Arc::new(Vec::new()),
             state: Arc::new(Vec::new()),
@@ -191,15 +199,17 @@ impl Nancy {
             module_ids: Arc::new(HashSet::new()),
             constraints: Arc::new(constraints::Registry::default()),
             module_tag: Arc::new(()),
-            explicit_head: false,
-            disable_405: false,
+            configuration: Arc::new(RouteConfiguration::default()),
+            matcher: None,
+            resolver: None,
         }
     }
 
     /// Register a GET route relative to this module's prefix.
     ///
     /// Return a string for plain text, or an explicit [`Response`]. A route `/`
-    /// in a module `/api` matches `/api/`; trailing slashes remain significant.
+    /// in a module `/api` matches `/api` and `/api/` with default normalization.
+    /// Strict configuration keeps empty segments significant.
     /// Named captures use `{name}`. Read them with `|ctx: &Context|` and
     /// `ctx.params["name"]`, or use `||` when no context is needed.
     ///
@@ -340,7 +350,7 @@ impl Nancy {
         Arc::make_mut(&mut self.before).push(Arc::new(move |ctx| {
             hook(ctx).map(IntoResponse::into_response)
         }));
-        let routes = Arc::make_mut(&mut self.routes);
+        let routes = routing::cache_mut(&mut self.routes);
         for path in self.own_paths.iter() {
             routes.entries[*path].1.before = Arc::clone(&self.before);
         }
@@ -387,8 +397,12 @@ impl Nancy {
         assert!(ids.insert(id.to_owned()), "duplicate module identity: {id}");
         self.identity = Some(id.to_owned());
         for path in self.own_paths.iter() {
-            Arc::make_mut(&mut Arc::make_mut(&mut self.routes).entries[*path].1.description)
-                .module_identity = self.identity.clone();
+            Arc::make_mut(
+                &mut routing::cache_mut(&mut self.routes).entries[*path]
+                    .1
+                    .description,
+            )
+            .module_identity = self.identity.clone();
         }
         self
     }
@@ -405,7 +419,7 @@ impl Nancy {
             }
         }));
         for path in self.own_paths.iter() {
-            Arc::make_mut(&mut self.routes).entries[*path].1.state = Arc::clone(&self.state);
+            routing::cache_mut(&mut self.routes).entries[*path].1.state = Arc::clone(&self.state);
         }
         self
     }
@@ -421,31 +435,21 @@ impl Nancy {
     }
 
     /// Use explicitly registered HEAD routes instead of mapping HEAD to GET.
-    pub fn explicit_head_routing(mut self, enabled: bool) -> Self {
-        self.explicit_head = enabled;
-        self
+    pub fn explicit_head_routing(self, enabled: bool) -> Self {
+        let mut config = self.configuration.as_ref().clone();
+        config.explicit_head_routing = enabled;
+        self.routing_config(config)
     }
-    /// Return 404 rather than 405 for paths registered under other methods.
-    pub fn disable_method_not_allowed_responses(mut self, enabled: bool) -> Self {
-        self.disable_405 = enabled;
-        self
+    /// Return 404 instead of 405 for paths registered under another method.
+    pub fn disable_method_not_allowed_responses(self, enabled: bool) -> Self {
+        let mut config = self.configuration.as_ref().clone();
+        config.disable_method_not_allowed_responses = enabled;
+        self.routing_config(config)
     }
 
     /// Inspect route descriptions without invoking any handler or state factory.
     pub fn routes(&self) -> Vec<&RouteInfo> {
-        let mut routes: Vec<_> = self
-            .routes
-            .entries
-            .iter()
-            .map(|(_, r)| r.description.as_ref())
-            .collect();
-        routes.sort_by(|a, b| {
-            a.pattern
-                .cmp(&b.pattern)
-                .then_with(|| a.method.as_str().cmp(b.method.as_str()))
-        });
-        routes.dedup_by(|a, b| a.method == b.method && a.pattern == b.pattern);
-        routes
+        self.routes.descriptions()
     }
 
     /// Bind a native HTTP/1 listener and serve this module until cancelled.
@@ -462,9 +466,16 @@ impl Nancy {
         self.register_compiled(compiled, route)
     }
 
-    fn register_compiled(&mut self, compiled: pattern::Pattern, mut route: Route) -> usize {
+    fn register_compiled(&mut self, mut compiled: pattern::Pattern, mut route: Route) -> usize {
+        compiled.configure(&self.configuration);
+        let custom = routing::compile_custom(
+            &self.matcher,
+            &compiled,
+            &route.description,
+            &self.configuration,
+        );
         let path = &compiled.template;
-        let routes = Arc::make_mut(&mut self.routes);
+        let routes = routing::cache_mut(&mut self.routes);
         let method = &route.description.method;
         for (pattern, existing) in &routes.entries {
             if existing.description.method == *method
@@ -490,6 +501,7 @@ impl Nancy {
             .unwrap_or(routes.entries.len());
         let index = routes.entries.len();
         routes.entries.push((compiled, route));
+        routes.custom.push(custom);
         index
     }
 
@@ -497,11 +509,21 @@ impl Nancy {
         if request.uri().path().len() > 16384 {
             return StatusCode::URI_TOO_LONG.into_response();
         }
-        let Ok(decoded_path) = pattern::decode_path(request.uri().path()) else {
+        let Some(raw_path) = self.configuration.strip_base(request.uri().path()) else {
+            return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
+        };
+        let Ok(mut decoded_path) = pattern::decode_path(raw_path) else {
             return text_response(
                 Bytes::from_static(b"Invalid path parameter\n"),
                 StatusCode::BAD_REQUEST,
             );
+        };
+        if self.configuration.normalize_empty_segments {
+            decoded_path.retain(|segment| !segment.is_empty());
+        }
+        let input = MatchInput {
+            raw_path,
+            segments: &decoded_path,
         };
         let mut matches: Vec<_> = self
             .routes
@@ -509,7 +531,12 @@ impl Nancy {
             .iter()
             .enumerate()
             .filter_map(|(index, (pattern, _))| {
-                pattern.capture(&decoded_path).map(|params| (index, params))
+                let params = if let Some(matcher) = &self.routes.custom[index] {
+                    matcher.capture(&input)
+                } else {
+                    pattern.capture(&decoded_path)
+                };
+                params.map(|params| (index, params))
             })
             .collect();
         matches.sort_by(|(a, _), (b, _)| {
@@ -520,11 +547,42 @@ impl Nancy {
                 .then_with(|| ar.module_order.cmp(&br.module_order))
                 .then_with(|| br.declaration_order.cmp(&ar.declaration_order))
         });
-        let method = if request.method() == Method::HEAD && !self.explicit_head {
-            &Method::GET
-        } else {
-            request.method()
-        };
+        let method =
+            if request.method() == Method::HEAD && !self.configuration.explicit_head_routing {
+                &Method::GET
+            } else {
+                request.method()
+            };
+        if let Some(resolver) = &self.resolver {
+            let candidates: Vec<_> = matches
+                .iter()
+                .map(|(index, params)| RouteCandidate {
+                    route: &self.routes.entries[*index].1.description,
+                    params,
+                    score: self.routes.entries[*index].0.score,
+                })
+                .collect();
+            let resolve_request = ResolveRequest {
+                method: request.method(),
+                effective_method: method,
+                uri: request.uri(),
+                headers: request.headers(),
+            };
+            let Ok(order) = resolver.resolve(&resolve_request, &candidates) else {
+                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            };
+            let mut seen = HashSet::new();
+            if order
+                .iter()
+                .any(|index| *index >= matches.len() || !seen.insert(*index))
+            {
+                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            }
+            matches = order
+                .into_iter()
+                .map(|index| matches[index].clone())
+                .collect();
+        }
         let mut method_matched = false;
         for (index, params) in &matches {
             let route = &self.routes.entries[*index].1;
@@ -537,6 +595,7 @@ impl Nancy {
                 params.clone(),
                 &route.description,
                 &route.defaults,
+                &self.configuration.application_base,
             ) else {
                 return text_response(
                     Bytes::from_static(b"Invalid path parameter\n"),
@@ -570,7 +629,7 @@ impl Nancy {
                 .insert(ALLOW, HeaderValue::from_str(&allowed.join(", ")).unwrap());
             return response;
         }
-        if allowed.is_empty() || self.disable_405 {
+        if allowed.is_empty() || self.configuration.disable_method_not_allowed_responses {
             return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
         }
         let mut response = text_response(

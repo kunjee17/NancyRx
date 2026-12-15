@@ -16,6 +16,7 @@ enum Segment {
         regex: Regex,
         names: Vec<Capture>,
         greedy: bool,
+        case_configured: bool,
     },
 }
 #[derive(Clone)]
@@ -24,6 +25,9 @@ pub(crate) struct Pattern {
     pub score: (usize, usize),
     pub shape: String,
     segments: Vec<Segment>,
+    source_segments: Vec<Segment>,
+    source_shapes: Vec<String>,
+    case_sensitive: bool,
 }
 impl Pattern {
     pub fn compile(template: &str, registry: &Registry) -> Self {
@@ -65,12 +69,20 @@ impl Pattern {
             template: template.into(),
             score: (parts.iter().filter(|p| !p.is_empty()).count(), score),
             shape: shapes.join("/"),
+            source_segments: segments.clone(),
+            source_shapes: shapes,
+            case_sensitive: true,
             segments,
         }
     }
     /// Captures are already decoded; segment boundaries remain those of the raw URI.
     pub fn capture(&self, path: &[String]) -> Option<Parameters> {
-        match_segments(&self.segments, path, Parameters::default())
+        match_segments(
+            &self.segments,
+            path,
+            Parameters::default(),
+            self.case_sensitive,
+        )
     }
 }
 pub(crate) fn decode_path(path: &str) -> Result<Vec<String>, ()> {
@@ -92,7 +104,11 @@ fn add_name(names: &mut Vec<String>, name: &str) {
     names.push(name.into());
 }
 fn compile_regex(source: &str) -> Regex {
-    RegexBuilder::new(&format!(r"\A(?:{source})\z"))
+    build_regex(&format!(r"\A(?:{source})\z"), false)
+}
+fn build_regex(source: &str, insensitive: bool) -> Regex {
+    RegexBuilder::new(source)
+        .case_insensitive(insensitive)
         .size_limit(1024 * 1024)
         .dfa_size_limit(1024 * 1024)
         .nest_limit(64)
@@ -128,6 +144,7 @@ fn compile_segment(part: &str, registry: &Registry) -> (Segment, String, usize) 
                 regex,
                 names,
                 greedy,
+                case_configured: false,
             },
             format!("regex:{shape}"),
             if greedy { 100 } else { 1000 },
@@ -191,6 +208,7 @@ fn compile_segment(part: &str, registry: &Registry) -> (Segment, String, usize) 
             regex: compile_regex(&expression),
             names,
             greedy: false,
+            case_configured: true,
         },
         format!("composite:{shape}"),
         100,
@@ -200,6 +218,7 @@ fn match_segments(
     segments: &[Segment],
     path: &[String],
     mut params: Parameters,
+    case_sensitive: bool,
 ) -> Option<Parameters> {
     let Some((segment, rest)) = segments.split_first() else {
         return path.is_empty().then_some(params);
@@ -212,7 +231,7 @@ fn match_segments(
                 }
                 let mut next = params.clone();
                 next.insert(name.clone(), path[..count].join("/"));
-                if let Some(result) = match_segments(rest, &path[count..], next) {
+                if let Some(result) = match_segments(rest, &path[count..], next, case_sensitive) {
                     return Some(result);
                 }
             }
@@ -222,18 +241,21 @@ fn match_segments(
             regex,
             names,
             greedy: true,
+            ..
         } => {
             let value = path.join("/");
             if path.is_empty() {
                 return None;
             }
             extract(regex, names, &value, &mut params)?;
-            match_segments(rest, &[], params)
+            match_segments(rest, &[], params, case_sensitive)
         }
         _ => {
             let (value, tail) = path.split_first()?;
             match segment {
-                Segment::Literal(literal) if literal == value => {}
+                Segment::Literal(literal)
+                    if literal == value
+                        || (!case_sensitive && literal.to_lowercase() == value.to_lowercase()) => {}
                 Segment::Capture(name) if !value.is_empty() => {
                     params.insert(name.clone(), value.clone())
                 }
@@ -245,7 +267,7 @@ fn match_segments(
                 }
                 _ => return None,
             }
-            match_segments(rest, tail, params)
+            match_segments(rest, tail, params, case_sensitive)
         }
     }
 }
@@ -261,4 +283,63 @@ fn extract(regex: &Regex, names: &[Capture], value: &str, params: &mut Parameter
         }
     }
     Some(())
+}
+impl Pattern {
+    pub(crate) fn configure(&mut self, config: &crate::RouteConfiguration) {
+        self.case_sensitive = config.case_sensitive;
+        self.segments.clear();
+        let mut shapes = Vec::new();
+        for (segment, shape) in self.source_segments.iter().zip(&self.source_shapes) {
+            if config.normalize_empty_segments
+                && matches!(segment,Segment::Literal(text) if text.is_empty())
+            {
+                continue;
+            }
+            let mut segment = segment.clone();
+            if let Segment::Expression {
+                regex,
+                case_configured: true,
+                ..
+            } = &mut segment
+            {
+                *regex = build_regex(regex.as_str(), !config.case_sensitive);
+            }
+            let shape = match &segment {
+                Segment::Literal(text) if !config.case_sensitive => {
+                    format!("literal:{}", text.to_lowercase())
+                }
+                _ => shape.clone(),
+            };
+            shapes.push(shape);
+            self.segments.push(segment);
+        }
+        self.shape = shapes.join("/");
+        self.score = (
+            self.segments
+                .iter()
+                .filter(|s| !matches!(s,Segment::Literal(text) if text.is_empty()))
+                .count(),
+            self.segments.iter().map(segment_weight).sum(),
+        );
+    }
+}
+fn segment_weight(segment: &Segment) -> usize {
+    match segment {
+        Segment::Literal(text) => {
+            if text.is_empty() {
+                0
+            } else {
+                10000
+            }
+        }
+        Segment::Capture(_) => 1000,
+        Segment::Constrained { .. } => 2000,
+        Segment::Greedy(_) => 0,
+        Segment::Expression { greedy: true, .. }
+        | Segment::Expression {
+            case_configured: true,
+            ..
+        } => 100,
+        Segment::Expression { .. } => 1000,
+    }
 }

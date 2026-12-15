@@ -47,6 +47,7 @@ async fn included_modules_are_not_rebased_to_the_receiving_module() {
 #[tokio::test]
 async fn prefix_separator_and_trailing_slash_behavior_is_explicit() {
     let app = Nancy::new("/api/")
+        .routing_config(nancyrx::RouteConfiguration::strict())
         .get("/", || "Index")
         .get("/hello", || "Hello");
 
