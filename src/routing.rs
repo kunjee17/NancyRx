@@ -145,7 +145,7 @@ impl RouteCache {
                 .cmp(&b.pattern)
                 .then_with(|| a.method.as_str().cmp(b.method.as_str()))
         });
-        descriptions.dedup_by(|a, b| a.pattern == b.pattern && a.method == b.method);
+        crate::metadata::unique_descriptions(&mut descriptions);
         descriptions
     }
 }
@@ -163,8 +163,13 @@ impl Nancy {
     pub fn routing_config(mut self, config: RouteConfiguration) -> Self {
         self.configuration = Arc::new(config.validate());
         let cache = cache_mut(&mut self.routes);
-        for (pattern, _) in &mut cache.entries {
+        for (pattern, route) in &mut cache.entries {
             pattern.configure(&self.configuration);
+            Arc::make_mut(&mut route.description).normalized_pattern =
+                crate::metadata::normalized_template(
+                    &route.description.pattern,
+                    &self.configuration,
+                );
         }
         for (index, (pattern, route)) in cache.entries.iter().enumerate() {
             for (other, candidate) in &cache.entries[index + 1..] {

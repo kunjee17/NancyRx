@@ -27,6 +27,7 @@ mod context;
 mod handler;
 #[cfg(feature = "macros")]
 mod macros;
+mod metadata;
 mod optional;
 mod params;
 mod pattern;
@@ -58,6 +59,7 @@ pub use handler::RouteHandler;
 #[doc(hidden)]
 pub use handler::WithContext;
 pub use hyper::StatusCode;
+pub use metadata::{MetadataModule, RouteId, RouteMetadata};
 pub use params::{ParameterError, ParameterValue, Parameters};
 pub use response::{ResponseBuilder, response};
 pub use routing::{
@@ -112,9 +114,14 @@ type BeforeHook = Arc<dyn Fn(&Context<'_>) -> Option<Response> + Send + Sync>;
 type Predicate = Arc<dyn Fn(&Context<'_>) -> Result<bool, ConditionError> + Send + Sync>;
 type StateFactory = Arc<dyn Fn(&Context<'_>) + Send + Sync>;
 
-/// Metadata for a resolved route. Per-route extension metadata is added separately.
+/// A logical route's description, available for inspection and on request context.
 #[derive(Clone, Debug)]
 pub struct RouteInfo {
+    pub id: RouteId,
+    pub name: Option<String>,
+    pub description: Option<String>,
+    pub metadata: RouteMetadata,
+    pub normalized_pattern: String,
     pub method: Method,
     pub pattern: String,
     pub module_prefix: String,
@@ -252,6 +259,11 @@ impl Nancy {
             handler: Arc::new(move |ctx| handler.respond(ctx)),
             before: Arc::clone(&self.before),
             description: Arc::new(RouteInfo {
+                id: metadata::next_route_id(),
+                name: None,
+                description: None,
+                metadata: RouteMetadata::default(),
+                normalized_pattern: metadata::normalized_template(&path, &self.configuration),
                 method: method.clone(),
                 pattern: path.clone(),
                 module_prefix: if self.prefix.is_empty() {
@@ -468,6 +480,8 @@ impl Nancy {
 
     fn register_compiled(&mut self, mut compiled: pattern::Pattern, mut route: Route) -> usize {
         compiled.configure(&self.configuration);
+        Arc::make_mut(&mut route.description).normalized_pattern =
+            metadata::normalized_template(&route.description.pattern, &self.configuration);
         let custom = routing::compile_custom(
             &self.matcher,
             &compiled,
