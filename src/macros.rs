@@ -1,7 +1,7 @@
 /// Build a module using a small block DSL over the ordinary method API.
 ///
 /// The module prefix and route paths are string literals. Each declaration ends
-/// with a semicolon. Supported declarations are `get`, `before` and `include`.
+/// with a semicolon. Supported declarations include all HTTP verb methods, `before` and `include`.
 /// Available with the opt-in `macros` Cargo feature.
 ///
 /// ```
@@ -43,13 +43,13 @@
 /// expressions are evaluated once during construction. Return values, route
 /// validation and module scope are exactly those of [`crate::Nancy`].
 /// This is a synchronous syntax prototype; it does not parse path literals at
-/// compile time or add async handlers or additional HTTP verbs.
+/// compile time or add async handlers.
 ///
 /// Unsupported declarations fail to compile:
 ///
 /// ```compile_fail
 /// use nancyrx::nancy;
-/// let app = nancy! { "/" { post "/" => "Not implemented"; } };
+/// let app = nancy! { "/" { brew "/" => "Unknown method"; } };
 /// ```
 ///
 /// Declarations require a semicolon, including the last one:
@@ -71,15 +71,15 @@ macro_rules! nancy {
     (@build $module:expr;) => {
         $module
     };
-    (@build $module:expr; get $path:literal => |$ctx:ident| $body:expr; $($rest:tt)*) => {
+    (@build $module:expr; $verb:ident $path:literal => |$ctx:ident| $body:expr; $($rest:tt)*) => {
         $crate::nancy! {
-            @build $module.get($path, move |$ctx: &$crate::Context<'_>| $body);
+            @build $module.$verb($path, move |$ctx: &$crate::Context<'_>| $body);
             $($rest)*
         }
     };
-    (@build $module:expr; get $path:literal => $body:expr; $($rest:tt)*) => {
+    (@build $module:expr; $verb:ident $path:literal => $body:expr; $($rest:tt)*) => {
         $crate::nancy! {
-            @build $module.get($path, move || $body);
+            @build $module.$verb($path, move || $body);
             $($rest)*
         }
     };

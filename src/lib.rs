@@ -135,8 +135,8 @@ impl Route {
 
 #[derive(Clone, Default)]
 struct Routes {
-    matcher: matchit::Router<String>,
-    by_path: HashMap<String, Route>,
+    matcher: HashMap<Method, matchit::Router<String>>,
+    by_path: HashMap<(Method, String), Route>,
 }
 
 /// A group of routes under an application-relative URL prefix.
@@ -149,7 +149,7 @@ struct Routes {
 pub struct Nancy {
     prefix: Arc<str>,
     routes: Arc<Routes>,
-    own_paths: Arc<Vec<String>>,
+    own_paths: Arc<Vec<(Method, String)>>,
     before: Arc<Vec<BeforeHook>>,
     state: Arc<Vec<StateFactory>>,
     identity: Option<String>,
@@ -185,7 +185,15 @@ impl Nancy {
     /// # Panics
     ///
     /// Panics for an invalid path or a duplicate fully qualified GET route.
-    pub fn get<F, Args>(mut self, path: &str, handler: F) -> Self
+    pub fn get<F, Args>(self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.route(Method::GET, path, handler)
+    }
+
+    /// Register an arbitrary HTTP method under this module prefix.
+    pub fn route<F, Args>(mut self, method: Method, path: &str, handler: F) -> Self
     where
         F: RouteHandler<Args>,
     {
@@ -195,7 +203,7 @@ impl Nancy {
             handler: Arc::new(move |ctx| handler.respond(ctx)),
             before: Arc::clone(&self.before),
             description: Arc::new(RouteInfo {
-                method: Method::GET,
+                method: method.clone(),
                 pattern: path.clone(),
                 module_prefix: if self.prefix.is_empty() {
                     "/".into()
@@ -207,8 +215,56 @@ impl Nancy {
             state: Arc::clone(&self.state),
         };
         self.register(path.clone(), route);
-        Arc::make_mut(&mut self.own_paths).push(path);
+        Arc::make_mut(&mut self.own_paths).push((method, path));
         self
+    }
+
+    /// Register a POST route relative to this module prefix.
+    pub fn post<F, Args>(self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.route(Method::POST, path, handler)
+    }
+
+    /// Register a PUT route relative to this module prefix.
+    pub fn put<F, Args>(self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.route(Method::PUT, path, handler)
+    }
+
+    /// Register a PATCH route relative to this module prefix.
+    pub fn patch<F, Args>(self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.route(Method::PATCH, path, handler)
+    }
+
+    /// Register a DELETE route relative to this module prefix.
+    pub fn delete<F, Args>(self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.route(Method::DELETE, path, handler)
+    }
+
+    /// Register a HEAD route relative to this module prefix.
+    pub fn head<F, Args>(self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.route(Method::HEAD, path, handler)
+    }
+
+    /// Register a OPTIONS route relative to this module prefix.
+    pub fn options<F, Args>(self, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.route(Method::OPTIONS, path, handler)
     }
 
     /// Add an ordered before hook to this module's own routes.
@@ -271,7 +327,7 @@ impl Nancy {
             );
         }
         for (path, route) in module.routes.by_path.iter() {
-            self.register(path.clone(), route.clone());
+            self.register(path.1.clone(), route.clone());
         }
         self
     }
@@ -346,34 +402,33 @@ impl Nancy {
 
     fn register(&mut self, path: String, route: Route) {
         let routes = Arc::make_mut(&mut self.routes);
+        let method = route.description.method.clone();
+        let key = (method.clone(), path.clone());
         assert!(
-            !routes.by_path.contains_key(&path),
-            "duplicate GET route: {path}"
+            !routes.by_path.contains_key(&key),
+            "duplicate {method} route: {path}"
         );
         routes
             .matcher
+            .entry(method.clone())
+            .or_default()
             .insert(path.clone(), path.clone())
-            .unwrap_or_else(|error| panic!("invalid or conflicting GET route {path}: {error}"));
-        routes.by_path.insert(path, route);
+            .unwrap_or_else(|error| {
+                panic!("invalid or conflicting {method} route {path}: {error}")
+            });
+        routes.by_path.insert(key, route);
     }
 
     fn dispatch<B>(&self, request: Request<B>) -> Response {
-        let Ok(matched) = self.routes.matcher.at(request.uri().path()) else {
-            return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
+        let matched = self
+            .routes
+            .matcher
+            .get(request.method())
+            .and_then(|router| router.at(request.uri().path()).ok());
+        let Some(matched) = matched else {
+            return self.unmatched(request.method(), request.uri().path());
         };
-
-        if request.method() != Method::GET {
-            let mut response = text_response(
-                Bytes::from_static(b"Method not allowed\n"),
-                StatusCode::METHOD_NOT_ALLOWED,
-            );
-            response
-                .headers_mut()
-                .insert(ALLOW, HeaderValue::from_static("GET"));
-            return response;
-        }
-
-        let route = &self.routes.by_path[matched.value];
+        let route = &self.routes.by_path[&(request.method().clone(), matched.value.clone())];
         let Ok(context) = Context::for_request(&request, &matched.params, &route.description)
         else {
             return text_response(
@@ -382,6 +437,29 @@ impl Nancy {
             );
         };
         route.respond(&context)
+    }
+
+    fn unmatched(&self, method: &Method, path: &str) -> Response {
+        let mut allowed: Vec<_> = self
+            .routes
+            .matcher
+            .iter()
+            .filter(|(_, router)| router.at(path).is_ok())
+            .map(|(method, _)| method.as_str())
+            .collect();
+        allowed.sort_unstable();
+        if allowed.is_empty() {
+            return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
+        }
+        debug_assert!(!allowed.contains(&method.as_str()));
+        let mut response = text_response(
+            Bytes::from_static(b"Method not allowed\n"),
+            StatusCode::METHOD_NOT_ALLOWED,
+        );
+        response
+            .headers_mut()
+            .insert(ALLOW, HeaderValue::from_str(&allowed.join(", ")).unwrap());
+        response
     }
 }
 
