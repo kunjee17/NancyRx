@@ -16,6 +16,7 @@ pub enum ErrorStage {
     Dependency,
     Middleware,
     Rendering,
+    Validation,
     Timeout,
     Cancelled,
 }
@@ -53,24 +54,76 @@ impl<R: IntoResponse> IntoPipelineResponse for Option<R> {
         Ok(self.map(IntoResponse::into_response))
     }
 }
-impl<R: IntoResponse, E: std::fmt::Display> IntoPipelineResponse for Result<Option<R>, E> {
+impl<R: IntoResponse, E: std::fmt::Display + 'static> IntoPipelineResponse
+    for Result<Option<R>, E>
+{
     fn into_pipeline_response(self) -> Result<Option<Response>, RequestError> {
-        self.map(|r| r.map(IntoResponse::into_response))
-            .map_err(|error| RequestError::new(ErrorStage::Handler, error.to_string()))
+        match self {
+            Ok(response) => Ok(response.map(IntoResponse::into_response)),
+            Err(error) => {
+                if let Some(error) = (&error as &dyn std::any::Any).downcast_ref::<RequestError>() {
+                    return Err(error.clone());
+                }
+                match crate::response::framework_failure(&error) {
+                    Some(response) => Ok(Some(response)),
+                    None => Err(RequestError::new(ErrorStage::Handler, error.to_string())),
+                }
+            }
+        }
     }
 }
 pub trait IntoPipelineCompletion {
     fn into_pipeline_completion(self) -> Result<(), RequestError>;
+    fn complete(self, _ctx: &Context<'_>) -> Result<(), RequestError>
+    where
+        Self: Sized,
+    {
+        self.into_pipeline_completion()
+    }
 }
 impl IntoPipelineCompletion for () {
     fn into_pipeline_completion(self) -> Result<(), RequestError> {
         Ok(())
     }
 }
-impl<E: std::fmt::Display> IntoPipelineCompletion for Result<(), E> {
+impl<E: std::fmt::Display + 'static> IntoPipelineCompletion for Result<(), E> {
     fn into_pipeline_completion(self) -> Result<(), RequestError> {
-        self.map_err(|error| RequestError::new(ErrorStage::Handler, error.to_string()))
+        self.map_err(|error| completion_error(error, None))
     }
+    fn complete(self, ctx: &Context<'_>) -> Result<(), RequestError> {
+        self.map_err(|error| completion_error(error, Some(ctx)))
+    }
+}
+fn completion_error<E: std::fmt::Display + 'static>(
+    error: E,
+    ctx: Option<&Context<'_>>,
+) -> RequestError {
+    if let Some(response) = crate::response::framework_failure(&error) {
+        if let Some(ctx) = ctx {
+            remember_failure(ctx, &response);
+        }
+        if let Some(error) = response.extensions().get::<RequestError>() {
+            return error.clone();
+        }
+    }
+    RequestError::new(ErrorStage::Handler, error.to_string())
+}
+pub(crate) fn remember_failure(ctx: &Context<'_>, response: &Response) {
+    if let Some(error) = response.extensions().get::<crate::BindingError>() {
+        ctx.insert(error.clone());
+    }
+    if let Some(error) = response.extensions().get::<crate::ValidationFailure>() {
+        ctx.insert(error.clone());
+    }
+}
+fn classified(stage: ErrorStage, mut error: RequestError) -> RequestError {
+    if stage == ErrorStage::OnError {
+        error.stage = stage;
+        error.status = StatusCode::INTERNAL_SERVER_ERROR;
+    } else if !matches!(error.stage, ErrorStage::Binding | ErrorStage::Validation) {
+        error.stage = stage;
+    }
+    error
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PipelineError(pub String);
@@ -105,9 +158,7 @@ where
     R: IntoPipelineCompletion,
 {
     Arc::new(move |ctx, mut response| {
-        let result = hook(&ctx, &mut response)
-            .into_pipeline_completion()
-            .map(|()| response);
+        let result = hook(&ctx, &mut response).complete(&ctx).map(|()| response);
         Box::pin(std::future::ready(result))
     })
 }
@@ -165,10 +216,7 @@ pub(crate) fn protected<T>(
 ) -> Result<T, RequestError> {
     catch_unwind(AssertUnwindSafe(f))
         .unwrap_or_else(|_| Err(RequestError::new(stage, "callback panicked")))
-        .map_err(|mut error| {
-            error.stage = stage;
-            error
-        })
+        .map_err(|error| classified(stage, error))
 }
 impl Pipeline {
     pub fn new() -> Self {
@@ -296,14 +344,12 @@ impl Pipeline {
                 hook(ctx.clone(), response).await
             })
             .await?;
-            if let Some(error) = response.extensions_mut().remove::<RequestError>() {
-                return Err(RequestError {
-                    stage: ErrorStage::After,
-                    ..error
-                });
-            }
             if let Some(replacement) = ctx.take_response() {
                 response = replacement;
+            }
+            remember_failure(ctx, &response);
+            if let Some(error) = response.extensions_mut().remove::<RequestError>() {
+                return Err(classified(ErrorStage::After, error));
             }
             ctx.mark_response(&response);
         }
@@ -322,9 +368,17 @@ impl Pipeline {
             })
             .await?
             {
+                remember_failure(ctx, &response);
+                if let Some(error) = response.extensions().get::<RequestError>() {
+                    return Err(classified(ErrorStage::OnError, error.clone()));
+                }
                 return Ok(Some(response));
             }
             if let Some(response) = ctx.take_response() {
+                remember_failure(ctx, &response);
+                if let Some(error) = response.extensions().get::<RequestError>() {
+                    return Err(classified(ErrorStage::OnError, error.clone()));
+                }
                 return Ok(Some(response));
             }
         }
@@ -335,10 +389,9 @@ async fn guarded_result<T, F>(stage: ErrorStage, future: F) -> Result<T, Request
 where
     F: std::future::Future<Output = Result<T, RequestError>>,
 {
-    guarded(stage, future).await?.map_err(|mut error| {
-        error.stage = stage;
-        error
-    })
+    guarded(stage, future)
+        .await?
+        .map_err(|error| classified(stage, error))
 }
 pub(crate) struct Execution {
     pub context: Context<'static>,
@@ -354,6 +407,11 @@ impl Nancy {
         match self.global_pipeline.run_error(ctx, &error).await {
             Ok(Some(response)) => response,
             Ok(None) => {
+                if error.stage == ErrorStage::Validation
+                    && let Some(validation) = ctx.extension::<crate::ValidationFailure>()
+                {
+                    return crate::errors::generated(validation.public_response());
+                }
                 if error.stage == ErrorStage::Binding
                     && let Some(binding) = ctx.extension::<crate::BindingError>()
                 {
@@ -427,6 +485,7 @@ impl Nancy {
             Ok(response) => response,
             Err(error) => return self.pipeline_error(&execution.context, error).await,
         };
+        remember_failure(&execution.context, &response);
         if let Some(error) = response.extensions_mut().remove::<RequestError>() {
             return self.pipeline_error(&execution.context, error).await;
         }

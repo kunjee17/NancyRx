@@ -1807,7 +1807,7 @@
       "title": "Implement validation contracts and bind-and-validate helpers",
       "issue": 32,
       "owner": "binding",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Nancy-and-Validation",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Validation",
@@ -1832,8 +1832,24 @@
         "--feature",
         "validation"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/validation.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "validation"
+        ]
+      ]
     },
     {
       "id": "validationadapters",

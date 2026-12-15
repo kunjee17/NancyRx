@@ -139,6 +139,8 @@ impl Default for EnvironmentBuilder {
             .unwrap()
             .provide_default(crate::MultipartConfiguration::default)
             .unwrap()
+            .provide_default(crate::Validators::default)
+            .unwrap()
             .provide_default(crate::Bindings::default)
             .unwrap()
             .provide_default(crate::BindingConfiguration::default)
