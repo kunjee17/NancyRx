@@ -17,7 +17,7 @@ pub struct Context<'a> {
     headers: &'a HeaderMap,
     method: &'a Method,
     uri: &'a Uri,
-    upstream: &'a http::Extensions,
+    pub(crate) upstream: &'a http::Extensions,
     extensions: Mutex<http::Extensions>,
     response: Mutex<Option<Response>>,
 }

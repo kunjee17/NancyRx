@@ -1170,7 +1170,7 @@
       "title": "Provide application state, request state and dependency factories",
       "issue": 21,
       "owner": "lifecycle",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Bootstrapping-nancy",
         "https://github.com/NancyFx/Nancy/wiki/Container-Support",
@@ -1195,8 +1195,19 @@
         "--feature",
         "state"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/dependencies.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "dependencies"
+        ]
+      ]
     },
     {
       "id": "globalhooks",

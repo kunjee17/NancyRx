@@ -157,6 +157,7 @@ impl<B> Service<Request<B>> for Application {
         <Nancy as Service<Request<B>>>::poll_ready(&mut self.app, cx)
     }
     fn call(&mut self, mut request: Request<B>) -> Self::Future {
+        crate::dependencies::attach(&self.app, &mut request);
         let info = Arc::new(RequestInfo {
             method: request.method().clone(),
             uri: request.uri().clone(),
