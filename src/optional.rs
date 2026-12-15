@@ -5,8 +5,8 @@ use std::collections::HashSet;
 pub(crate) fn expand(path: &str) -> Vec<(String, Parameters)> {
     let mut variants = vec![(String::new(), Parameters::default())];
     let mut names = HashSet::new();
-    for segment in path.strip_prefix('/').unwrap().split('/') {
-        if !segment.contains('?') {
+    for segment in segments(path) {
+        if !segment.contains('?') || is_regex(segment) {
             if let Some(name) = segment.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
                 assert!(
                     names.insert(name.to_owned()),
@@ -62,20 +62,71 @@ pub(crate) fn validate(path: &str) {
         path.starts_with('/') && !path.contains('#'),
         "route path must start with '/' and contain no fragment"
     );
-    let mut inside = false;
-    for ch in path.chars() {
+    for segment in segments(path) {
+        if is_regex(segment) {
+            continue;
+        }
+        let mut inside = false;
+        for ch in segment.chars() {
+            match ch {
+                '{' => inside = true,
+                '}' => inside = false,
+                '?' => assert!(inside, "query is not allowed in a route path"),
+                _ => {}
+            }
+        }
+    }
+}
+/// Split only actual path delimiters, preserving regex groups/classes and captures.
+pub(crate) fn segments(path: &str) -> Vec<&str> {
+    let path = path
+        .strip_prefix('/')
+        .expect("route path must start with '/'");
+    let mut result = Vec::new();
+    let mut start = 0;
+    let (mut parens, mut braces, mut class, mut escaped) = (0usize, 0usize, false, false);
+    for (index, ch) in path.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+            continue;
+        }
+        if class {
+            if ch == ']' {
+                class = false;
+            }
+            continue;
+        }
         match ch {
-            '{' => {
-                assert!(!inside, "nested capture braces");
-                inside = true;
+            '[' if parens > 0 => class = true,
+            '(' if braces == 0 => parens += 1,
+            ')' if braces == 0 => {
+                assert!(parens > 0, "unmatched regex parenthesis");
+                parens -= 1;
             }
-            '}' => {
-                assert!(inside, "unexpected closing capture brace");
-                inside = false;
+            '{' if parens == 0 => {
+                assert!(braces == 0, "nested capture braces");
+                braces = 1;
             }
-            '?' => assert!(inside, "query is not allowed in a route path"),
+            '}' if parens == 0 => {
+                assert!(braces == 1, "unexpected closing capture brace");
+                braces = 0;
+            }
+            '/' if parens == 0 && braces == 0 => {
+                result.push(&path[start..index]);
+                start = index + 1;
+            }
             _ => {}
         }
     }
-    assert!(!inside, "unclosed capture brace");
+    assert!(braces == 0, "unclosed capture brace");
+    assert!(parens == 0 && !class, "unclosed regex group or class");
+    result.push(&path[start..]);
+    result
+}
+pub(crate) fn is_regex(segment: &str) -> bool {
+    segment.starts_with('(') || segment.starts_with("^(")
 }

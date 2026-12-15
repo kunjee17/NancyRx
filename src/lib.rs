@@ -421,15 +421,19 @@ impl Nancy {
         if request.uri().path().len() > 16384 {
             return StatusCode::URI_TOO_LONG.into_response();
         }
+        let Ok(decoded_path) = pattern::decode_path(request.uri().path()) else {
+            return text_response(
+                Bytes::from_static(b"Invalid path parameter\n"),
+                StatusCode::BAD_REQUEST,
+            );
+        };
         let mut matches: Vec<_> = self
             .routes
             .entries
             .iter()
             .enumerate()
             .filter_map(|(index, (pattern, _))| {
-                pattern
-                    .capture(request.uri().path())
-                    .map(|params| (index, params))
+                pattern.capture(&decoded_path).map(|params| (index, params))
             })
             .collect();
         matches.sort_by(|(a, _), (b, _)| {

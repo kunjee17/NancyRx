@@ -83,19 +83,10 @@ impl Parameters {
             .map(|value| convert(name, value))
             .collect()
     }
-    pub(crate) fn decode_into(self, defaults: &Self) -> Result<Self, ()> {
+    pub(crate) fn overlay(self, defaults: &Self) -> Self {
         let mut result = defaults.clone();
-        for (name, values) in self.values {
-            for value in values {
-                match value {
-                    ParameterValue::Text(text) => {
-                        result.insert(name.clone(), crate::context::decode_component(&text)?)
-                    }
-                    ParameterValue::Null => result.insert(name.clone(), ParameterValue::Null),
-                }
-            }
-        }
-        Ok(result)
+        result.values.extend(self.values);
+        result
     }
     pub(crate) fn from_query(query: &str) -> Result<Self, ()> {
         let mut result = Self::default();

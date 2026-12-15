@@ -78,7 +78,7 @@ impl<'a> Context<'a> {
         route: &'a RouteInfo,
         defaults: &Parameters,
     ) -> Result<Self, ()> {
-        let captures = params.decode_into(defaults)?;
+        let captures = params.overlay(defaults);
 
         Ok(Self {
             params: captures,
