@@ -16,6 +16,8 @@ pub enum ErrorStage {
     Dependency,
     Middleware,
     Rendering,
+    Timeout,
+    Cancelled,
 }
 #[derive(Clone, Debug)]
 pub struct RequestError {
@@ -84,11 +86,42 @@ pub enum PipelineStage {
     After,
     OnError,
 }
-type Before = Arc<dyn Fn(&Context<'_>) -> Result<Option<Response>, RequestError> + Send + Sync>;
-type After = Arc<dyn Fn(&Context<'_>, &mut Response) -> Result<(), RequestError> + Send + Sync>;
-type OnError = Arc<
-    dyn Fn(&Context<'_>, &RequestError) -> Result<Option<Response>, RequestError> + Send + Sync,
->;
+type HookFuture<T> =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, RequestError>> + Send>>;
+type Before = Arc<dyn Fn(Context<'static>) -> HookFuture<Option<Response>> + Send + Sync>;
+type After = Arc<dyn Fn(Context<'static>, Response) -> HookFuture<Response> + Send + Sync>;
+type OnError =
+    Arc<dyn Fn(Context<'static>, RequestError) -> HookFuture<Option<Response>> + Send + Sync>;
+fn sync_before<F, R>(hook: F) -> Before
+where
+    F: Fn(&Context<'_>) -> R + Send + Sync + 'static,
+    R: IntoPipelineResponse,
+{
+    Arc::new(move |ctx| Box::pin(std::future::ready(hook(&ctx).into_pipeline_response())))
+}
+fn sync_after<F, R>(hook: F) -> After
+where
+    F: Fn(&Context<'_>, &mut Response) -> R + Send + Sync + 'static,
+    R: IntoPipelineCompletion,
+{
+    Arc::new(move |ctx, mut response| {
+        let result = hook(&ctx, &mut response)
+            .into_pipeline_completion()
+            .map(|()| response);
+        Box::pin(std::future::ready(result))
+    })
+}
+fn sync_error<F, R>(hook: F) -> OnError
+where
+    F: Fn(&Context<'_>, &RequestError) -> R + Send + Sync + 'static,
+    R: IntoPipelineResponse,
+{
+    Arc::new(move |ctx, error| {
+        Box::pin(std::future::ready(
+            hook(&ctx, &error).into_pipeline_response(),
+        ))
+    })
+}
 #[doc = include_str!("../docs/pipelines.md")]
 #[derive(Clone, Default)]
 pub struct Pipeline {
@@ -159,12 +192,7 @@ impl Pipeline {
         F: Fn(&Context<'_>) -> R + Send + Sync + 'static,
         R: IntoPipelineResponse,
     {
-        insert(
-            &mut self.before,
-            index,
-            name,
-            Arc::new(move |ctx| hook(ctx).into_pipeline_response()),
-        )?;
+        insert(&mut self.before, index, name, sync_before(hook))?;
         Ok(self)
     }
     pub fn after<F, R>(self, name: &str, hook: F) -> Result<Self, PipelineError>
@@ -185,12 +213,7 @@ impl Pipeline {
         F: Fn(&Context<'_>, &mut Response) -> R + Send + Sync + 'static,
         R: IntoPipelineCompletion,
     {
-        insert(
-            &mut self.after,
-            index,
-            name,
-            Arc::new(move |ctx, response| hook(ctx, response).into_pipeline_completion()),
-        )?;
+        insert(&mut self.after, index, name, sync_after(hook))?;
         Ok(self)
     }
     pub fn on_error<F, R>(self, name: &str, hook: F) -> Result<Self, PipelineError>
@@ -211,12 +234,7 @@ impl Pipeline {
         F: Fn(&Context<'_>, &RequestError) -> R + Send + Sync + 'static,
         R: IntoPipelineResponse,
     {
-        insert(
-            &mut self.errors,
-            index,
-            name,
-            Arc::new(move |ctx, error| hook(ctx, error).into_pipeline_response()),
-        )?;
+        insert(&mut self.errors, index, name, sync_error(hook))?;
         Ok(self)
     }
     pub fn replace_before<F, R>(mut self, name: &str, hook: F) -> Result<Self, PipelineError>
@@ -224,11 +242,7 @@ impl Pipeline {
         F: Fn(&Context<'_>) -> R + Send + Sync + 'static,
         R: IntoPipelineResponse,
     {
-        replace(
-            &mut self.before,
-            name,
-            Arc::new(move |ctx| hook(ctx).into_pipeline_response()),
-        )?;
+        replace(&mut self.before, name, sync_before(hook))?;
         Ok(self)
     }
     pub fn replace_after<F, R>(mut self, name: &str, hook: F) -> Result<Self, PipelineError>
@@ -236,11 +250,7 @@ impl Pipeline {
         F: Fn(&Context<'_>, &mut Response) -> R + Send + Sync + 'static,
         R: IntoPipelineCompletion,
     {
-        replace(
-            &mut self.after,
-            name,
-            Arc::new(move |ctx, response| hook(ctx, response).into_pipeline_completion()),
-        )?;
+        replace(&mut self.after, name, sync_after(hook))?;
         Ok(self)
     }
     pub fn replace_on_error<F, R>(mut self, name: &str, hook: F) -> Result<Self, PipelineError>
@@ -248,11 +258,7 @@ impl Pipeline {
         F: Fn(&Context<'_>, &RequestError) -> R + Send + Sync + 'static,
         R: IntoPipelineResponse,
     {
-        replace(
-            &mut self.errors,
-            name,
-            Arc::new(move |ctx, error| hook(ctx, error).into_pipeline_response()),
-        )?;
+        replace(&mut self.errors, name, sync_error(hook))?;
         Ok(self)
     }
     pub fn remove(mut self, stage: PipelineStage, name: &str) -> Result<Self, PipelineError> {
@@ -263,9 +269,14 @@ impl Pipeline {
         }?;
         Ok(self)
     }
-    pub(crate) fn run_before(&self, ctx: &Context<'_>) -> Result<Option<Response>, RequestError> {
+    pub(crate) async fn run_before(
+        &self,
+        ctx: &Context<'static>,
+    ) -> Result<Option<Response>, RequestError> {
         for (_, hook) in &self.before {
-            if let Some(response) = protected(ErrorStage::Before, || hook(ctx))? {
+            if let Some(response) =
+                guarded_result(ErrorStage::Before, async { hook(ctx.clone()).await }).await?
+            {
                 return Ok(Some(response));
             }
             if let Some(response) = ctx.take_response() {
@@ -274,30 +285,43 @@ impl Pipeline {
         }
         Ok(None)
     }
-    pub(crate) fn run_after(
+    pub(crate) async fn run_after(
         &self,
-        ctx: &Context<'_>,
-        response: &mut Response,
-    ) -> Result<(), RequestError> {
-        ctx.mark_response(response);
+        ctx: &Context<'static>,
+        mut response: Response,
+    ) -> Result<Response, RequestError> {
+        ctx.mark_response(&response);
         for (_, hook) in &self.after {
-            protected(ErrorStage::After, || hook(ctx, response))?;
-            if let Some(replacement) = ctx.take_response() {
-                *response = replacement;
+            response = guarded_result(ErrorStage::After, async {
+                hook(ctx.clone(), response).await
+            })
+            .await?;
+            if let Some(error) = response.extensions_mut().remove::<RequestError>() {
+                return Err(RequestError {
+                    stage: ErrorStage::After,
+                    ..error
+                });
             }
-            ctx.mark_response(response);
+            if let Some(replacement) = ctx.take_response() {
+                response = replacement;
+            }
+            ctx.mark_response(&response);
         }
-        Ok(())
+        Ok(response)
     }
-    pub(crate) fn run_error(
+    pub(crate) async fn run_error(
         &self,
-        ctx: &Context<'_>,
+        ctx: &Context<'static>,
         error: &RequestError,
     ) -> Result<Option<Response>, RequestError> {
         ctx.take_response();
         ctx.mark_response(&error.status.into_response());
         for (_, hook) in &self.errors {
-            if let Some(response) = protected(ErrorStage::OnError, || hook(ctx, error))? {
+            if let Some(response) = guarded_result(ErrorStage::OnError, async {
+                hook(ctx.clone(), error.clone()).await
+            })
+            .await?
+            {
                 return Ok(Some(response));
             }
             if let Some(response) = ctx.take_response() {
@@ -306,6 +330,15 @@ impl Pipeline {
         }
         Ok(None)
     }
+}
+async fn guarded_result<T, F>(stage: ErrorStage, future: F) -> Result<T, RequestError>
+where
+    F: std::future::Future<Output = Result<T, RequestError>>,
+{
+    guarded(stage, future).await?.map_err(|mut error| {
+        error.stage = stage;
+        error
+    })
 }
 pub(crate) struct Execution {
     pub context: Context<'static>,
@@ -316,9 +349,9 @@ impl Nancy {
         crate::routing::cache_mut(&mut self.routes);
         self
     }
-    fn pipeline_error(&self, ctx: &Context<'_>, error: RequestError) -> Response {
+    async fn pipeline_error(&self, ctx: &Context<'static>, error: RequestError) -> Response {
         ctx.insert(error.clone());
-        match self.global_pipeline.run_error(ctx, &error) {
+        match self.global_pipeline.run_error(ctx, &error).await {
             Ok(Some(response)) => response,
             Ok(None) => crate::errors::generated(error.status.into_response()),
             Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -349,9 +382,9 @@ impl Nancy {
         execution: &mut Execution,
     ) -> Response {
         if let Some(error) = request.extensions().get::<RequestError>() {
-            return self.pipeline_error(&execution.context, error.clone());
+            return self.pipeline_error(&execution.context, error.clone()).await;
         }
-        let result = match self.global_pipeline.run_before(&execution.context) {
+        let result = match self.global_pipeline.run_before(&execution.context).await {
             Ok(Some(response)) => Ok(response),
             Ok(None) => {
                 guarded(ErrorStage::Handler, async {
@@ -363,18 +396,19 @@ impl Nancy {
         };
         let mut response = match result {
             Ok(response) => response,
-            Err(error) => return self.pipeline_error(&execution.context, error),
+            Err(error) => return self.pipeline_error(&execution.context, error).await,
         };
         if let Some(error) = response.extensions_mut().remove::<RequestError>() {
-            return self.pipeline_error(&execution.context, error);
+            return self.pipeline_error(&execution.context, error).await;
         }
-        if let Err(error) = self
+        match self
             .global_pipeline
-            .run_after(&execution.context, &mut response)
+            .run_after(&execution.context, response)
+            .await
         {
-            return self.pipeline_error(&execution.context, error);
+            Ok(response) => response,
+            Err(error) => self.pipeline_error(&execution.context, error).await,
         }
-        response
     }
 }
 
@@ -390,4 +424,160 @@ pub(crate) async fn guarded<F: std::future::Future>(
         }
     })
     .await
+}
+
+fn async_before<F, Fut, R>(hook: F) -> Before
+where
+    F: Fn(Context<'static>) -> Fut + Send + Sync + 'static,
+    Fut: std::future::Future<Output = R> + Send + 'static,
+    R: IntoPipelineResponse,
+{
+    Arc::new(move |ctx| {
+        let future = hook(ctx);
+        Box::pin(async move {
+            let value = future.await;
+            value.into_pipeline_response()
+        })
+    })
+}
+
+fn async_after<F, Fut, R>(hook: F) -> After
+where
+    F: Fn(Context<'static>, Response) -> Fut + Send + Sync + 'static,
+    Fut: std::future::Future<Output = R> + Send + 'static,
+    R: IntoResponse,
+{
+    Arc::new(move |ctx, response| {
+        let future = hook(ctx, response);
+        Box::pin(async move {
+            let value = future.await;
+            Ok(value.into_response())
+        })
+    })
+}
+
+fn async_on_error<F, Fut, R>(hook: F) -> OnError
+where
+    F: Fn(Context<'static>, RequestError) -> Fut + Send + Sync + 'static,
+    Fut: std::future::Future<Output = R> + Send + 'static,
+    R: IntoPipelineResponse,
+{
+    Arc::new(move |ctx, error| {
+        let future = hook(ctx, error);
+        Box::pin(async move {
+            let value = future.await;
+            value.into_pipeline_response()
+        })
+    })
+}
+
+impl Pipeline {
+    pub fn before_async<F, Fut, R>(self, name: &str, hook: F) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoPipelineResponse,
+    {
+        let index = self.before.len();
+        self.before_async_at(index, name, hook)
+    }
+    pub fn before_async_at<F, Fut, R>(
+        mut self,
+        index: usize,
+        name: &str,
+        hook: F,
+    ) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoPipelineResponse,
+    {
+        insert(&mut self.before, index, name, async_before(hook))?;
+        Ok(self)
+    }
+    pub fn replace_before_async<F, Fut, R>(
+        mut self,
+        name: &str,
+        hook: F,
+    ) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoPipelineResponse,
+    {
+        replace(&mut self.before, name, async_before(hook))?;
+        Ok(self)
+    }
+    pub fn after_async<F, Fut, R>(self, name: &str, hook: F) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>, Response) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoResponse,
+    {
+        let index = self.after.len();
+        self.after_async_at(index, name, hook)
+    }
+    pub fn after_async_at<F, Fut, R>(
+        mut self,
+        index: usize,
+        name: &str,
+        hook: F,
+    ) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>, Response) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoResponse,
+    {
+        insert(&mut self.after, index, name, async_after(hook))?;
+        Ok(self)
+    }
+    pub fn replace_after_async<F, Fut, R>(
+        mut self,
+        name: &str,
+        hook: F,
+    ) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>, Response) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoResponse,
+    {
+        replace(&mut self.after, name, async_after(hook))?;
+        Ok(self)
+    }
+    pub fn on_error_async<F, Fut, R>(self, name: &str, hook: F) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>, RequestError) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoPipelineResponse,
+    {
+        let index = self.errors.len();
+        self.on_error_async_at(index, name, hook)
+    }
+    pub fn on_error_async_at<F, Fut, R>(
+        mut self,
+        index: usize,
+        name: &str,
+        hook: F,
+    ) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>, RequestError) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoPipelineResponse,
+    {
+        insert(&mut self.errors, index, name, async_on_error(hook))?;
+        Ok(self)
+    }
+    pub fn replace_on_error_async<F, Fut, R>(
+        mut self,
+        name: &str,
+        hook: F,
+    ) -> Result<Self, PipelineError>
+    where
+        F: Fn(Context<'static>, RequestError) -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<Output = R> + Send + 'static,
+        R: IntoPipelineResponse,
+    {
+        replace(&mut self.errors, name, async_on_error(hook))?;
+        Ok(self)
+    }
 }

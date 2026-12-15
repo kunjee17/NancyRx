@@ -1350,7 +1350,7 @@
       "title": "Implement async hooks, cancellation and readiness propagation",
       "issue": 25,
       "owner": "lifecycle",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Async",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/AsyncNamedPipelineBase.cs",
@@ -1375,8 +1375,22 @@
         "--feature",
         "async"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/asynchronous.rs",
+        "tests/module_pipeline.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "asynchronous",
+          "--test",
+          "module_pipeline"
+        ]
+      ]
     },
     {
       "id": "queryform",

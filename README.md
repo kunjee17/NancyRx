@@ -78,9 +78,9 @@ and a bound Tokio listener to `nancyrx::serve` when hosting a middleware stack.
 ## Prototype boundaries
 
 This is an API experiment for Nancy 2.x behavior, including features inherited
-from 1.x. It supports synchronous handlers, standard HTTP verbs, named/optional/greedy
+from 1.x. It supports synchronous and async handlers, standard HTTP verbs, named/optional/greedy
 and regex captures, typed constraints, conditional routes and module-level before
-hooks. Async handlers, body binding and graceful shutdown are future increments.
+hooks. Body binding and graceful shutdown are future increments.
 Ambiguous unconditional routes and malformed declarations fail during construction.
 Nancy 2 defaults use case-insensitive literals and ignore empty path segments;
 `RouteConfiguration::strict()` preserves case and slash significance. A module
@@ -227,3 +227,5 @@ This replaces Nancy dynamic casts with Rust `FromStr` and typed extension access
 takes precedence over its stored response. This state never crosses requests.
 
 Status handlers and safe failure rendering are documented in [errors](docs/errors.md).
+
+Async routes, hooks and cancellation are documented in [async](docs/async.md).
