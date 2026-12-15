@@ -170,33 +170,43 @@ Stop the server with Ctrl+C.
 
 ## Check
 
+Use the `justfile` for the same commands locally and in CI:
+
 ```sh
-cargo fmt --all -- --check
-cargo clippy --locked --all-targets --no-default-features -- -D warnings
-cargo test --locked --all-targets --no-default-features
-cargo test --locked --doc --no-default-features
-cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked --all-targets --all-features
-cargo test --locked --doc --all-features
+just                 # list commands
+just build           # build all targets
+just test            # nextest, one test worker
+just test-one custom_binding
+just docs            # doctests, after nextest
+just check           # format, parity, build, lint, nextest, doctests in order
+just verify          # both feature configurations, then coverage-backed CRAP
 ```
 
-GitHub Actions checks the core and macro-enabled configurations separately on
-every push and pull request, and can also be started manually. Commit `Cargo.lock`
-to keep local and CI dependency resolution consistent.
+Local commands run sequentially with one compiler worker and one test worker.
+CI uses two workers on each isolated runner. Set NANCY_CHECK_JOBS to override
+the worker count; build, lint, test and doctest steps still run in order. Pass
+`--no-default-features` as a recipe argument for core-only checks, for example
+`just check --no-default-features`. Nextest runs unit/integration tests; doctests
+remain a separate `cargo test --doc` step. `just fmt-check` uses `--all`, including
+path dependency fixtures.
 
-CI also generates test coverage and rejects functions with a CRAP (Change Risk
-Anti-Patterns) score above 30. Run the same check locally:
+Install the same pinned tools used by CI, one command at a time:
 
 ```sh
+export CARGO_BUILD_JOBS=1
+cargo install just --version 1.49.0 --locked
+cargo install cargo-nextest --version 0.9.133 --locked
 rustup component add llvm-tools-preview
 cargo install cargo-llvm-cov --version 0.8.7 --locked
 cargo install cargo-crap --version 0.2.2 --locked
-cargo llvm-cov --locked --all-targets --all-features --lcov \
-  --no-default-ignore-filename-regex \
-  --ignore-filename-regex '/([.]cargo|[.]rustup|rustc|target|tests)/' \
-  --output-path target/lcov.info
-cargo crap --lcov target/lcov.info --exclude 'tests/**' --threshold 30 --fail-above
 ```
+
+GitHub Actions checks core and macro-enabled configurations on every push and
+pull request, using these recipes. Commit Cargo.lock to keep dependency resolution
+consistent. `just crap` generates coverage using nextest and rejects production
+functions with a CRAP score above 30; its scope and threshold are unchanged.
+It prints a compact summary. After coverage, `just crap-report` saves the complete
+report to target/crap-report.md without flooding the terminal.
 
 The CRAP check analyzes production code, including the server entry point, using
 measured line coverage. Test files are excluded; functions without coverage are
