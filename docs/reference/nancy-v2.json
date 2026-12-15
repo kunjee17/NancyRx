@@ -1305,7 +1305,7 @@
       "title": "Implement status handlers and safe application error responses",
       "issue": 24,
       "owner": "lifecycle",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Generating-a-custom-error-page",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/IStatusCodeHandler.cs",
@@ -1331,8 +1331,19 @@
         "--feature",
         "errors"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/errors.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "errors"
+        ]
+      ]
     },
     {
       "id": "async",

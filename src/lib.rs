@@ -26,6 +26,7 @@ mod constraints;
 mod context;
 mod dependencies;
 mod environment;
+mod errors;
 mod handler;
 mod lifecycle;
 #[cfg(feature = "macros")]
@@ -180,6 +181,7 @@ pub struct RouteCache {
 /// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
+    status_handlers: errors::StatusHandlers,
     module_pipeline: Pipeline,
     module_middleware: Option<module_pipeline::Middleware>,
     global_pipeline: Pipeline,
@@ -208,6 +210,7 @@ impl Nancy {
     pub fn new(prefix: &str) -> Self {
         validate_path(prefix);
         Self {
+            status_handlers: errors::StatusHandlers::default(),
             module_pipeline: Pipeline::default(),
             module_middleware: None,
             global_pipeline: Pipeline::default(),
@@ -758,5 +761,9 @@ fn text_response(body: Bytes, status: StatusCode) -> Response {
         CONTENT_TYPE,
         HeaderValue::from_static("text/plain; charset=utf-8"),
     );
-    response
+    if status.is_success() {
+        response
+    } else {
+        errors::generated(response)
+    }
 }
