@@ -275,6 +275,18 @@ pub(crate) fn deserialize<T: DeserializeOwned>(
         value,
         path: "$".into(),
         limit: configuration(ctx).max_collection,
+        xml: false,
+    })
+}
+fn deserialize_xml<T: DeserializeOwned>(
+    value: Value,
+    ctx: &Context<'_>,
+) -> Result<T, BindingError> {
+    T::deserialize(crate::form_deserializer::Deserializer {
+        value,
+        path: "$".into(),
+        limit: configuration(ctx).max_collection,
+        xml: true,
     })
 }
 impl Context<'_> {
@@ -282,6 +294,14 @@ impl Context<'_> {
     pub fn bind<T: DeserializeOwned>(&self) -> Result<T, BindingError> {
         let result = (|| {
             let media = media_type(self)?;
+            if media.as_deref().is_some_and(crate::xml_binding::supports) {
+                let mut value = crate::xml_binding::body(self)?;
+                crate::json_binding::overlay(
+                    &mut value,
+                    fields(self, &[&self.query, &self.params])?,
+                );
+                return deserialize_xml(value, self);
+            }
             if media.as_deref().is_some_and(crate::json_binding::supports) {
                 let mut value = crate::json_binding::body(self)?;
                 crate::json_binding::overlay(

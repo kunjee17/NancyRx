@@ -186,6 +186,7 @@ impl ComponentConfiguration for JsonConfiguration {
         limits(self.max_body_bytes, self.max_depth)
     }
 }
+#[doc = include_str!("../docs/xml-binding.md")]
 #[derive(Clone, Debug)]
 pub struct XmlConfiguration {
     pub encoding_enabled: bool,
@@ -203,6 +204,9 @@ impl Default for XmlConfiguration {
 }
 impl ComponentConfiguration for XmlConfiguration {
     fn validate(&self) -> Result<(), ConfigurationError> {
+        if self.max_depth > 128 {
+            return Err(ConfigurationError("XML depth must be at most 128".into()));
+        }
         limits(self.max_body_bytes, self.max_depth)
     }
 }

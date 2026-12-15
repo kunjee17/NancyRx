@@ -16,7 +16,7 @@ over query values, which win over route captures, following tagged Nancy 2's
 DefaultBinder/GetDataFields and first-wins dictionary merge. Explicit helpers
 `bind_route`, `bind_query` and `bind_form` read only their selected source.
 `bind_form` explicitly interprets bounded bytes as URL-encoded fields. Automatic
-body selection accepts application/x-www-form-urlencoded and [JSON](json-binding.md);
+body selection accepts application/x-www-form-urlencoded, [JSON](json-binding.md) and [XML](xml-binding.md);
 unsupported nonempty bodies produce 415. UTF-8 charset parameters
 are accepted; unsupported charsets and malformed percent encodings produce 400.
 
@@ -59,4 +59,4 @@ collection limit at 65536. Collection parsing stops after the first excess item.
 Native transport also applies its aggregate limit before binding. Malformed query
 translation rejects before route callbacks, as it did before typed binding.
 JSON is also used for the internal value tree and public error envelopes.
-Request XML/multipart adapters are separate roadmap increments.
+Multipart parsing is a separate roadmap increment.

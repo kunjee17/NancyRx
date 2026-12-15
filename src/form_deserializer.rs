@@ -7,12 +7,16 @@ pub(crate) struct Deserializer {
     pub value: Value,
     pub path: String,
     pub limit: usize,
+    pub xml: bool,
 }
 impl Deserializer {
     fn error(&self, code: &'static str) -> BindingError {
         BindingError::field(&self.path, code)
     }
     fn scalar(&self) -> Result<&str, BindingError> {
+        if self.xml && self.value.as_object().is_some_and(|m| m.is_empty()) {
+            return Ok("");
+        }
         self.value
             .as_str()
             .ok_or_else(|| self.error("expected_scalar"))
@@ -31,6 +35,7 @@ impl Deserializer {
                 format!("{}.{key}", self.path)
             },
             limit: self.limit,
+            xml: self.xml,
         }
     }
 }
@@ -59,17 +64,24 @@ impl<'de> de::Deserializer<'de> for Deserializer {
                     visitor.visit_f64(n.as_f64().unwrap())
                 }
             }
-            Value::Array(values) => visitor.visit_seq(Sequence {
-                values: values.into_iter(),
-                index: 0,
-                path: path.clone(),
-                limit: self.limit,
-            }),
+            Value::Array(values) => {
+                if values.len() > self.limit {
+                    return Err(BindingError::field(&path, "collection_limit"));
+                }
+                visitor.visit_seq(Sequence {
+                    values: values.into_iter(),
+                    index: 0,
+                    path: path.clone(),
+                    limit: self.limit,
+                    xml: self.xml,
+                })
+            }
             Value::Object(values) => visitor.visit_map(Fields {
                 values: values.into_iter(),
                 current: None,
                 path: path.clone(),
                 limit: self.limit,
+                xml: self.xml,
             }),
         };
         result.map_err(|error: BindingError| error.at(&path))
@@ -124,24 +136,27 @@ impl<'de> de::Deserializer<'de> for Deserializer {
         }
     }
     fn deserialize_seq<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, BindingError> {
-        let values = match &self.value {
-            Value::Array(v) => v.clone(),
-            Value::String(v) => v
+        let (path, limit, xml) = (self.path, self.limit, self.xml);
+        let values = match self.value {
+            Value::Array(values) => values,
+            value @ (Value::Object(_) | Value::String(_)) if xml => vec![value],
+            Value::String(value) => value
                 .split(',')
-                .take(self.limit.saturating_add(1))
+                .take(limit.saturating_add(1))
                 .map(|v| Value::String(v.into()))
                 .collect(),
             Value::Object(map) => indexed(map)?,
-            _ => return Err(self.error("expected_list")),
+            _ => return Err(BindingError::field(&path, "expected_list")),
         };
-        if values.len() > self.limit {
-            return Err(self.error("collection_limit"));
+        if values.len() > limit {
+            return Err(BindingError::field(&path, "collection_limit"));
         }
         visitor.visit_seq(Sequence {
             values: values.into_iter(),
             index: 0,
-            path: self.path,
-            limit: self.limit,
+            path,
+            limit,
+            xml,
         })
     }
     fn deserialize_struct<V: Visitor<'de>>(
@@ -190,7 +205,16 @@ impl<'de> de::Deserializer<'de> for Deserializer {
     ) -> Result<V::Value, BindingError> {
         visitor.visit_unit()
     }
-    serde::forward_to_deserialize_any! {char str string bytes byte_buf unit unit_struct tuple tuple_struct map identifier}
+    fn deserialize_str<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, BindingError> {
+        if self.xml && self.value.as_object().is_some_and(|m| m.is_empty()) {
+            return visitor.visit_string(String::new());
+        }
+        self.deserialize_any(visitor)
+    }
+    fn deserialize_string<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, BindingError> {
+        self.deserialize_str(visitor)
+    }
+    serde::forward_to_deserialize_any! {char bytes byte_buf unit unit_struct tuple tuple_struct map identifier}
 }
 fn checkbox(values: &[Value]) -> bool {
     values.len() == 2
@@ -201,26 +225,24 @@ fn checkbox(values: &[Value]) -> bool {
             .iter()
             .any(|v| v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("false")))
 }
-fn indexed(map: &Map<String, Value>) -> Result<Vec<Value>, BindingError> {
+fn indexed(map: Map<String, Value>) -> Result<Vec<Value>, BindingError> {
     if map.keys().all(|key| key.parse::<u16>().is_ok()) {
         let sorted: BTreeMap<_, _> = map
-            .iter()
-            .map(|(key, value)| (key.parse::<u16>().unwrap(), value.clone()))
+            .into_iter()
+            .map(|(key, value)| (key.parse::<u16>().unwrap(), value))
             .collect();
         return Ok(sorted.into_values().collect());
     }
     let mut rows: BTreeMap<u16, Map<String, Value>> = BTreeMap::new();
     for (name, values) in map {
-        let values = values
-            .as_object()
-            .ok_or_else(|| BindingError::field(name, "expected_indexed_fields"))?;
+        let Value::Object(values) = values else {
+            return Err(BindingError::field(name, "expected_indexed_fields"));
+        };
         for (index, value) in values {
             let index = index
                 .parse::<u16>()
-                .map_err(|_| BindingError::field(name, "invalid_index"))?;
-            rows.entry(index)
-                .or_default()
-                .insert(name.clone(), value.clone());
+                .map_err(|_| BindingError::field(&name, "invalid_index"))?;
+            rows.entry(index).or_default().insert(name.clone(), value);
         }
     }
     Ok(rows.into_values().map(Value::Object).collect())
@@ -230,6 +252,7 @@ struct Fields {
     current: Option<(String, Value)>,
     path: String,
     limit: usize,
+    xml: bool,
 }
 impl<'de> MapAccess<'de> for Fields {
     type Error = BindingError;
@@ -255,6 +278,7 @@ impl<'de> MapAccess<'de> for Fields {
             value: Value::Null,
             path: self.path.clone(),
             limit: self.limit,
+            xml: self.xml,
         };
         seed.deserialize(parent.child(value, &key))
     }
@@ -264,6 +288,7 @@ struct Sequence {
     index: usize,
     path: String,
     limit: usize,
+    xml: bool,
 }
 impl<'de> SeqAccess<'de> for Sequence {
     type Error = BindingError;
@@ -278,6 +303,7 @@ impl<'de> SeqAccess<'de> for Sequence {
             value: Value::Null,
             path: self.path.clone(),
             limit: self.limit,
+            xml: self.xml,
         };
         let child = parent.child(value, &self.index.to_string());
         self.index += 1;
