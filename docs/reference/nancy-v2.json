@@ -377,10 +377,15 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
-          "conformance"
+          "conformance",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ],
         [
           "python3",
@@ -432,7 +437,8 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
           "service",
@@ -441,7 +447,11 @@
           "--test",
           "modules",
           "--test",
-          "server"
+          "server",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -482,10 +492,15 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
-          "context"
+          "context",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -526,10 +541,15 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
-          "responses"
+          "responses",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -570,12 +590,17 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
           "browser",
           "--test",
-          "service"
+          "service",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -617,12 +642,17 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
           "catalog",
           "--test",
-          "modules"
+          "modules",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -663,13 +693,18 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
           "verbs",
           "--test",
-          "hello_world"
+          "hello_world",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -709,12 +744,17 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
           "captures",
           "--test",
-          "context"
+          "context",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -754,11 +794,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "optional"
+          "optional",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -798,13 +843,18 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
           "greedy",
           "--test",
-          "captures"
+          "captures",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -845,10 +895,15 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
-          "regex_routes"
+          "regex_routes",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -888,10 +943,15 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
-          "constraints"
+          "constraints",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -931,11 +991,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "selection"
+          "selection",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -977,13 +1042,18 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
           "methods",
           "--test",
-          "verbs"
+          "verbs",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1024,10 +1094,15 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
-          "route_config"
+          "route_config",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1069,11 +1144,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "metadata"
+          "metadata",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1113,10 +1193,15 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--test",
-          "environment"
+          "environment",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1157,11 +1242,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "lifecycle"
+          "lifecycle",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1201,11 +1291,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "dependencies"
+          "dependencies",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1245,11 +1340,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "pipeline"
+          "pipeline",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1290,13 +1390,18 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
           "module_pipeline",
           "--test",
-          "transport"
+          "transport",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1337,11 +1442,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "errors"
+          "errors",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1382,13 +1492,18 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
           "asynchronous",
           "--test",
-          "module_pipeline"
+          "module_pipeline",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1428,11 +1543,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "binding"
+          "binding",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1472,11 +1592,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "json_binding"
+          "json_binding",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1516,11 +1641,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "xml_binding"
+          "xml_binding",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1561,11 +1691,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "multipart"
+          "multipart",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1605,11 +1740,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "binding_policy"
+          "binding_policy",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -1649,11 +1789,16 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--all-features",
           "--test",
-          "custom_binding"
+          "custom_binding",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     },
@@ -3246,12 +3391,17 @@
       "behavior_commands": [
         [
           "cargo",
-          "test",
+          "nextest",
+          "run",
           "--locked",
           "--features",
           "macros",
           "--test",
-          "macros"
+          "macros",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
         ]
       ]
     }
