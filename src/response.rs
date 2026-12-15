@@ -1,6 +1,5 @@
 //! Buffered response construction with validated HTTP metadata.
 use crate::{Body, IntoResponse, Response, StatusCode};
-use http_body_util::Full;
 use hyper::body::Bytes;
 
 impl IntoResponse for () {
@@ -10,7 +9,7 @@ impl IntoResponse for () {
 }
 impl IntoResponse for Bytes {
     fn into_response(self) -> Response {
-        let mut response = Response::new(Full::new(self));
+        let mut response = Response::new(Body::new(self));
         response.headers_mut().insert(
             http::header::CONTENT_TYPE,
             http::HeaderValue::from_static("application/octet-stream"),
@@ -100,7 +99,7 @@ pub(crate) fn finalize(mut response: Response) -> Response {
         ]
         .contains(&status)
     {
-        *response.body_mut() = Full::new(Bytes::new());
+        *response.body_mut() = Body::new(Bytes::new());
         response
             .headers_mut()
             .remove(http::header::TRANSFER_ENCODING);
@@ -126,16 +125,15 @@ pub(crate) fn head(mut response: Response) -> Response {
         && !response
             .headers()
             .contains_key(http::header::CONTENT_LENGTH)
+        && let Some(length) = response.body().size_hint().exact()
     {
-        let length = response.body().size_hint().exact().unwrap_or_default();
-        response.headers_mut().insert(
-            http::header::CONTENT_LENGTH,
-            http::HeaderValue::from_str(&length.to_string()).unwrap(),
-        );
+        response
+            .headers_mut()
+            .insert(http::header::CONTENT_LENGTH, length.into());
     }
     response
         .headers_mut()
         .remove(http::header::TRANSFER_ENCODING);
-    *response.body_mut() = Full::new(Bytes::new());
+    *response.body_mut() = Body::new(Bytes::new());
     response
 }

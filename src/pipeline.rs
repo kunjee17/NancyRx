@@ -440,6 +440,10 @@ impl Nancy {
         };
         let mut execution = Execution { context };
         let response = self.dispatch_execution(request, &mut execution).await;
+        let response = match crate::cache::jsonp(&execution.context, response).await {
+            Ok(response) => response,
+            Err(error) => self.pipeline_error(&execution.context, error).await,
+        };
         self.render_status(&execution.context, response)
     }
     async fn dispatch_execution(
@@ -485,6 +489,7 @@ impl Nancy {
             Ok(response) => response,
             Err(error) => return self.pipeline_error(&execution.context, error).await,
         };
+        response = crate::negotiation::resolve(&execution.context, response);
         remember_failure(&execution.context, &response);
         if let Some(error) = response.extensions_mut().remove::<RequestError>() {
             return self.pipeline_error(&execution.context, error).await;

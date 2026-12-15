@@ -1907,7 +1907,7 @@
       "title": "Implement text, HTML, JSON, XML, redirect and attachment formatters",
       "issue": 34,
       "owner": "responses",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/FormatterExtensions.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ResponseExtensions.cs",
@@ -1932,15 +1932,31 @@
         "--feature",
         "formatters"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/formatters.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "formatters"
+        ]
+      ]
     },
     {
       "id": "serializers",
       "title": "Expose serializer factories and custom representation converters",
       "issue": 35,
       "owner": "responses",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Extending-Serialization-with-Converters",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ISerializerFactory.cs",
@@ -1965,15 +1981,31 @@
         "--feature",
         "serializers"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/serializers.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "serializers"
+        ]
+      ]
     },
     {
       "id": "negotiation",
       "title": "Implement Accept negotiation and response processors",
       "issue": 36,
       "owner": "responses",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Content-Negotiation",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/Negotiation",
@@ -1998,15 +2030,31 @@
         "--feature",
         "negotiation"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/negotiation.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "negotiation"
+        ]
+      ]
     },
     {
       "id": "negotiatebuilder",
       "title": "Add per-route negotiation controls",
       "issue": 37,
       "owner": "responses",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Content-Negotiation",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NegotiatorExtensions.cs",
@@ -2031,15 +2079,31 @@
         "--feature",
         "negotiatebuilder"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/negotiation.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "negotiation"
+        ]
+      ]
     },
     {
       "id": "extensionnegotiation",
       "title": "Implement extension mappings and Accept coercion conventions",
       "issue": 38,
       "owner": "responses",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Content-Negotiation",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Conventions",
@@ -2064,15 +2128,31 @@
         "--feature",
         "extensionnegotiation"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/negotiation.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "negotiation"
+        ]
+      ]
     },
     {
       "id": "streaming",
       "title": "Implement streamed, file and materialized response bodies",
       "issue": 39,
       "owner": "responses",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/StreamResponse.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Responses/GenericFileResponse.cs",
@@ -2097,15 +2177,31 @@
         "--feature",
         "streaming"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/streaming.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "streaming"
+        ]
+      ]
     },
     {
       "id": "httphelpers",
       "title": "Implement caching helpers and opt-in JSONP responses",
       "issue": 40,
       "owner": "responses",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Helpers/CacheHelpers.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Jsonp.cs",
@@ -2131,8 +2227,24 @@
         "--feature",
         "httphelpers"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/cache.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "cache"
+        ]
+      ]
     },
     {
       "id": "viewcontract",

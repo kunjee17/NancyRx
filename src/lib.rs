@@ -26,7 +26,9 @@ mod binding_guard;
 mod binding_policy;
 mod binding_updates;
 mod bindings;
+mod body;
 mod browser;
+mod cache;
 mod catalog;
 mod constraints;
 mod context;
@@ -34,6 +36,7 @@ mod dependencies;
 mod environment;
 mod errors;
 mod form_deserializer;
+mod formatters;
 mod handler;
 mod json_binding;
 mod lifecycle;
@@ -42,6 +45,7 @@ mod macros;
 mod metadata;
 mod module_pipeline;
 mod multipart;
+mod negotiation;
 mod optional;
 mod params;
 mod pattern;
@@ -49,6 +53,7 @@ mod pipeline;
 mod response;
 mod routing;
 mod selection;
+mod serializers;
 mod server;
 mod transport;
 mod urls;
@@ -64,7 +69,6 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context as TaskContext, Poll};
 
-use http_body_util::Full;
 pub use hyper::Method;
 use hyper::Request;
 use hyper::body::Bytes;
@@ -119,8 +123,7 @@ pub use validation::{
 };
 pub use validation_rules::{RuleDescription, Rules, TextRule};
 
-/// The buffered response body used by the prototype.
-pub type Body = Full<Bytes>;
+pub use body::{Body, BodyError, file, materialize};
 
 /// An explicit HTTP response, available when a handler needs custom metadata.
 pub type Response = hyper::Response<Body>;
@@ -142,15 +145,19 @@ impl IntoResponse for String {
     }
 }
 
-impl IntoResponse for Response {
+impl<B> IntoResponse for hyper::Response<B>
+where
+    B: hyper::body::Body<Data = Bytes> + Send + 'static,
+    B::Error: Into<BodyError>,
+{
     fn into_response(self) -> Response {
-        self
+        self.map(Body::from_http)
     }
 }
 
 impl IntoResponse for StatusCode {
     fn into_response(self) -> Response {
-        let mut response = Response::new(Full::new(Bytes::new()));
+        let mut response = Response::new(Body::new(Bytes::new()));
         *response.status_mut() = self;
         response
     }
@@ -594,6 +601,42 @@ impl Nancy {
         request: &Request<Bytes>,
         execution: &mut pipeline::Execution,
     ) -> Response {
+        if let Some((path, media)) =
+            negotiation::extension(&execution.context, request.uri().path())
+        {
+            let mut stripped = request.clone();
+            let uri = format!(
+                "{}{}",
+                path,
+                request
+                    .uri()
+                    .query()
+                    .map(|q| format!("?{q}"))
+                    .unwrap_or_default()
+            );
+            if let Ok(uri) = uri.parse() {
+                *stripped.uri_mut() = uri;
+                stripped
+                    .extensions_mut()
+                    .insert(OriginalRequestUri(request.uri().clone()));
+                stripped
+                    .extensions_mut()
+                    .insert(negotiation::ExtensionMedia(media));
+                let response = self.dispatch_selected(&stripped, execution).await;
+                if response.status() != StatusCode::NOT_FOUND
+                    || execution.context.resolved_route().is_some()
+                {
+                    return response;
+                }
+            }
+        }
+        self.dispatch_selected(request, execution).await
+    }
+    async fn dispatch_selected(
+        &self,
+        request: &Request<Bytes>,
+        execution: &mut pipeline::Execution,
+    ) -> Response {
         if request.uri().path().len() > 16384 {
             return StatusCode::URI_TOO_LONG.into_response();
         }
@@ -770,7 +813,7 @@ impl<B: RequestBody> Service<Request<B>> for Nancy {
         request.extensions_mut().insert(control.clone());
         let guard = control.cancellation.clone().drop_guard();
         Box::pin(async move {
-            let _guard = guard;
+            let mut guard = Some(guard);
             let head = request.method() == Method::HEAD;
             let (parts, body) = request.into_parts();
             let mut metadata = Request::new(Bytes::new());
@@ -799,11 +842,17 @@ impl<B: RequestBody> Service<Request<B>> for Nancy {
                 Err(error) => app.control_response(&metadata, error),
             };
             let response = response::finalize(response);
-            Ok(if head {
+            let mut response = if head {
                 response::head(response)
             } else {
                 response
-            })
+            };
+            if response.body().is_streaming() {
+                response
+                    .body_mut()
+                    .controlled(control, guard.take().unwrap());
+            }
+            Ok(response)
         })
     }
 }
@@ -816,7 +865,7 @@ fn validate_path(path: &str) {
 }
 
 fn text_response(body: Bytes, status: StatusCode) -> Response {
-    let mut response = Response::new(Full::new(body));
+    let mut response = Response::new(Body::new(body));
     *response.status_mut() = status;
     response.headers_mut().insert(
         CONTENT_TYPE,
@@ -828,3 +877,15 @@ fn text_response(body: Bytes, status: StatusCode) -> Response {
         errors::generated(response)
     }
 }
+
+pub use formatters::{
+    Json, Redirect, TextEncoding, Xml, attachment, encoded_text, html, redirect, text,
+};
+pub use serializers::{RepresentationError, Serializers};
+
+pub use negotiation::{
+    MatchResult, NegotiationConfiguration, Negotiator, OriginalRequestUri, ProcessorContext,
+    ProcessorMatch, ResponseProcessor, ResponseProcessors, negotiate,
+};
+
+pub use cache::{CachePolicy, JsonpConfiguration};

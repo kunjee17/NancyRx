@@ -255,3 +255,5 @@ Custom model/media binders, aliases and converters are documented in [custom bin
 See [validation contracts and guarded handlers](docs/validation.md).
 
 See [declarative and fluent validation rules](docs/validation-rules.md).
+
+See [response negotiation](docs/negotiation.md), [streaming](docs/streaming.md), and [caching/JSONP](docs/caching.md).
