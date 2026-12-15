@@ -5,9 +5,27 @@ edition = "2024"
 description = "A NancyFX-inspired Rust web framework, starting with a Tower hello world"
 publish = false
 
+[features]
+default = []
+macros = []
+
+[[example]]
+name = "macro_hello"
+required-features = ["macros"]
+
+[[example]]
+name = "macro_greetings"
+required-features = ["macros"]
+
+[[test]]
+name = "macros"
+required-features = ["macros"]
+
 [dependencies]
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
+matchit = "0.9"
+percent-encoding = "2.3"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
 tower = { version = "0.5", features = ["util"] }

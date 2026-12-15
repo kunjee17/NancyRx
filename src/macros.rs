@@ -1,0 +1,110 @@
+/// Build a module using a small block DSL over the ordinary method API.
+///
+/// The module prefix and route paths are string literals. Each declaration ends
+/// with a semicolon. Supported declarations are `get`, `before` and `include`.
+/// Available with the opt-in `macros` Cargo feature.
+///
+/// ```
+/// use nancyrx::nancy;
+///
+/// let app = nancy! {
+///     "/" {
+///         get "/" => "Hello, world!";
+///     }
+/// };
+/// ```
+///
+/// A route body is evaluated for each matching request. Use `|ctx|` to read the
+/// context; the macro supplies its type. Before hooks return an optional response.
+///
+/// ```
+/// use nancyrx::{StatusCode, nancy};
+///
+/// let greetings = nancy! {
+///     "/greetings" {
+///         before => |ctx| {
+///             (ctx.header("x-demo-key") != Some("nancy"))
+///                 .then_some(StatusCode::FORBIDDEN)
+///         };
+///         get "/hello/{name}" => |ctx| format!("Hello, {}!", ctx.params["name"]);
+///     }
+/// };
+///
+/// let app = nancy! {
+///     "/" {
+///         include greetings;
+///         get "/" => "Home";
+///     }
+/// }.get("/health", || "Ready");
+/// ```
+///
+/// Handlers and hooks become `move` closures. Normal Rust ownership applies:
+/// clone a shared `Arc` before using it in multiple closures. Included module
+/// expressions are evaluated once during construction. Return values, route
+/// validation and module scope are exactly those of [`crate::Nancy`].
+/// This is a synchronous syntax prototype; it does not parse path literals at
+/// compile time or add async handlers or additional HTTP verbs.
+///
+/// Unsupported declarations fail to compile:
+///
+/// ```compile_fail
+/// use nancyrx::nancy;
+/// let app = nancy! { "/" { post "/" => "Not implemented"; } };
+/// ```
+///
+/// Declarations require a semicolon, including the last one:
+///
+/// ```compile_fail
+/// use nancyrx::nancy;
+/// let app = nancy! { "/" { get "/" => "Missing semicolon" } };
+/// ```
+///
+/// Computed prefixes use the method API rather than this literal-oriented DSL:
+///
+/// ```compile_fail
+/// use nancyrx::nancy;
+/// let prefix = "/greetings";
+/// let app = nancy! { prefix { get "/" => "Hello"; } };
+/// ```
+#[macro_export]
+macro_rules! nancy {
+    (@build $module:expr;) => {
+        $module
+    };
+    (@build $module:expr; get $path:literal => |$ctx:ident| $body:expr; $($rest:tt)*) => {
+        $crate::nancy! {
+            @build $module.get($path, move |$ctx: &$crate::Context<'_>| $body);
+            $($rest)*
+        }
+    };
+    (@build $module:expr; get $path:literal => $body:expr; $($rest:tt)*) => {
+        $crate::nancy! {
+            @build $module.get($path, move || $body);
+            $($rest)*
+        }
+    };
+    (@build $module:expr; before => |$ctx:ident| $body:expr; $($rest:tt)*) => {
+        $crate::nancy! {
+            @build $module.before(move |$ctx: &$crate::Context<'_>| $body);
+            $($rest)*
+        }
+    };
+    (@build $module:expr; include $included:expr; $($rest:tt)*) => {
+        $crate::nancy! {
+            @build $module.include($included);
+            $($rest)*
+        }
+    };
+    (@build $module:expr; $($invalid:tt)+) => {
+        compile_error!("expected `get \"/path\" => response;`, `get \"/path\" => |ctx| response;`, `before => |ctx| optional_response;`, or `include module;`")
+    };
+    ($prefix:literal { $($declarations:tt)* }) => {
+        $crate::nancy! {
+            @build $crate::Nancy::new($prefix);
+            $($declarations)*
+        }
+    };
+    ($($invalid:tt)*) => {
+        compile_error!("expected `nancy! { \"/prefix\" { declarations } }`")
+    };
+}

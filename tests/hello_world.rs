@@ -1,13 +1,13 @@
 use http_body_util::BodyExt;
 use hyper::header::{ALLOW, CONTENT_TYPE};
 use hyper::{Request, StatusCode};
-use nancyrx::hello_world;
-use tower::{Service, service_fn};
+use nancyrx::Nancy;
+use tower::ServiceExt;
 
 #[tokio::test]
 async fn root_returns_hello_world_through_tower() {
-    let mut app = service_fn(hello_world);
-    let response = app.call(Request::new(())).await.unwrap();
+    let app = Nancy::new("/").get("/", || "Hello, world!\n");
+    let response = app.oneshot(Request::new(())).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
@@ -20,18 +20,18 @@ async fn root_returns_hello_world_through_tower() {
 
 #[tokio::test]
 async fn unknown_path_returns_not_found() {
-    let mut app = service_fn(hello_world);
+    let app = Nancy::new("/").get("/", || "Hello, world!\n");
     let request = Request::builder().uri("/missing").body(()).unwrap();
-    let response = app.call(request).await.unwrap();
+    let response = app.oneshot(request).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
 async fn unsupported_method_advertises_get() {
-    let mut app = service_fn(hello_world);
+    let app = Nancy::new("/").get("/", || "Hello, world!\n");
     let request = Request::builder().method("POST").uri("/").body(()).unwrap();
-    let response = app.call(request).await.unwrap();
+    let response = app.oneshot(request).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(response.headers()[ALLOW], "GET");
