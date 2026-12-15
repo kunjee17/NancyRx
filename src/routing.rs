@@ -228,9 +228,11 @@ impl Nancy {
 }
 impl Context<'_> {
     pub fn application_base(&self) -> &str {
-        self.application_base
+        &self.application_base
     }
     pub fn expand_path(&self, path: &str) -> String {
-        crate::Url::new(self.application_base).unwrap().expand(path)
+        crate::Url::new(&self.application_base)
+            .unwrap()
+            .expand(path)
     }
 }

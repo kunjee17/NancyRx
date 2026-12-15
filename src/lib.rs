@@ -34,6 +34,7 @@ mod metadata;
 mod optional;
 mod params;
 mod pattern;
+mod pipeline;
 mod response;
 mod routing;
 mod selection;
@@ -73,6 +74,10 @@ pub use hyper::StatusCode;
 pub use lifecycle::{Application, Bootstrapper, Cleanup, LifecycleError, RequestInfo};
 pub use metadata::{MetadataModule, RouteId, RouteMetadata};
 pub use params::{ParameterError, ParameterValue, Parameters};
+pub use pipeline::{
+    ErrorStage, IntoPipelineCompletion, IntoPipelineResponse, Pipeline, PipelineError,
+    PipelineStage, RequestError,
+};
 pub use response::{ResponseBuilder, response};
 pub use routing::{
     MatchInput, ResolveRequest, RouteCandidate, RouteConfiguration, RouteMatcher,
@@ -186,6 +191,7 @@ pub struct RouteCache {
 /// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
+    global_pipeline: Pipeline,
     dependencies: Dependencies,
     environment: Arc<Environment>,
     prefix: Arc<str>,
@@ -211,6 +217,7 @@ impl Nancy {
     pub fn new(prefix: &str) -> Self {
         validate_path(prefix);
         Self {
+            global_pipeline: Pipeline::default(),
             dependencies: Dependencies::default(),
             environment: Arc::new(
                 Environment::builder()
@@ -541,6 +548,14 @@ impl Nancy {
 
     fn dispatch<B>(&self, mut request: Request<B>) -> Response {
         dependencies::attach(self, &mut request);
+        self.dispatch_pipeline(&request)
+    }
+
+    fn dispatch_core<B>(
+        &self,
+        request: &Request<B>,
+        execution: &mut pipeline::Execution,
+    ) -> Response {
         if request.uri().path().len() > 16384 {
             return StatusCode::URI_TOO_LONG.into_response();
         }
@@ -603,15 +618,24 @@ impl Nancy {
                 uri: request.uri(),
                 headers: request.headers(),
             };
-            let Ok(order) = resolver.resolve(&resolve_request, &candidates) else {
-                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+            let order = match resolver.resolve(&resolve_request, &candidates) {
+                Ok(order) => order,
+                Err(error) => {
+                    return pipeline::error_response(RequestError::new(
+                        ErrorStage::Routing,
+                        error.to_string(),
+                    ));
+                }
             };
             let mut seen = HashSet::new();
             if order
                 .iter()
                 .any(|index| *index >= matches.len() || !seen.insert(*index))
             {
-                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+                return pipeline::error_response(RequestError::new(
+                    ErrorStage::Routing,
+                    "invalid resolver selection",
+                ));
             }
             matches = order
                 .into_iter()
@@ -625,8 +649,8 @@ impl Nancy {
                 continue;
             }
             method_matched = true;
-            let Ok(context) = Context::for_request(
-                &request,
+            let Ok(mut context) = Context::for_request(
+                request,
                 params.clone(),
                 &route.description,
                 &route.defaults,
@@ -638,15 +662,24 @@ impl Nancy {
                     StatusCode::BAD_REQUEST,
                 );
             };
+            context.use_state(execution.context.state().fork());
             match route
                 .condition
                 .as_ref()
                 .map(|condition| condition(&context))
                 .unwrap_or(Ok(true))
             {
-                Ok(true) => return route.respond(&context),
+                Ok(true) => {
+                    execution.context = context.clone();
+                    return route.respond(&context);
+                }
                 Ok(false) => continue,
-                Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+                Err(error) => {
+                    return pipeline::error_response(RequestError::new(
+                        ErrorStage::Condition,
+                        error.to_string(),
+                    ));
+                }
             }
         }
         if method_matched {

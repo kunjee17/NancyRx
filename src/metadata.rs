@@ -194,3 +194,17 @@ pub(crate) fn unique_descriptions(descriptions: &mut Vec<&RouteInfo>) {
     let mut seen = HashSet::new();
     descriptions.retain(|route| seen.insert(route.id));
 }
+
+pub(crate) fn unresolved(method: crate::Method) -> RouteInfo {
+    RouteInfo {
+        id: RouteId(0),
+        name: None,
+        description: None,
+        metadata: RouteMetadata::default(),
+        normalized_pattern: String::new(),
+        method,
+        pattern: String::new(),
+        module_prefix: "/".into(),
+        module_identity: None,
+    }
+}
