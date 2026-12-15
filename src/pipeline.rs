@@ -353,7 +353,15 @@ impl Nancy {
         ctx.insert(error.clone());
         match self.global_pipeline.run_error(ctx, &error).await {
             Ok(Some(response)) => response,
-            Ok(None) => crate::errors::generated(error.status.into_response()),
+            Ok(None) => {
+                if error.stage == ErrorStage::Binding
+                    && let Some(binding) = ctx.extension::<crate::BindingError>()
+                {
+                    binding.public_response()
+                } else {
+                    crate::errors::generated(error.status.into_response())
+                }
+            }
             Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         }
     }
