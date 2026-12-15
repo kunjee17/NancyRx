@@ -4,6 +4,9 @@ A NancyFX-inspired web framework for Rust. This native prototype explores small
 modules, direct verb/path registration, plain return values, and composition.
 It uses Tower, Hyper, and Tokio directly.
 
+The [Nancy 2.x parity baseline](docs/parity.md) pins the reference release and
+maps feature contracts to their issues, source and executable test targets.
+
 The complete hello-world application in `src/main.rs` is:
 
 ```rust
