@@ -135,6 +135,9 @@ impl Context<'_> {
             .unwrap_or_else(|e| e.into_inner())
             .take()
     }
+    pub(crate) fn request_identity(&self) -> usize {
+        Arc::as_ptr(&self.state.extensions) as usize
+    }
     pub(crate) fn state(&self) -> ContextState {
         self.state.clone()
     }

@@ -117,6 +117,7 @@ name = "external-module"
 version = "0.0.0"
 dependencies = [
  "nancyrx",
+ "serde",
 ]
 
 [[package]]

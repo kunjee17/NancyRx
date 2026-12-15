@@ -163,7 +163,11 @@ fn form(ctx: &Context<'_>) -> Result<Parameters, BindingError> {
     }
     Ok(params)
 }
-fn path(name: &str, limits: &BindingConfiguration) -> Result<Vec<String>, BindingError> {
+fn path(
+    name: &str,
+    limits: &BindingConfiguration,
+    map: &dyn Fn(&str) -> Result<String, BindingError>,
+) -> Result<Vec<String>, BindingError> {
     if name.is_empty() || name.len() > 1024 {
         return Err(BindingError::field("$", "invalid_field"));
     }
@@ -185,7 +189,12 @@ fn path(name: &str, limits: &BindingConfiguration) -> Result<Vec<String>, Bindin
             if base.is_empty() {
                 return Err(BindingError::field(name, "invalid_field"));
             }
-            result.push(canonical(base)?);
+            let mapped = if base.bytes().all(|b| b.is_ascii_digit()) {
+                base.into()
+            } else {
+                map(base)?
+            };
+            result.push(canonical(&mapped)?);
             if let Some(index) = index {
                 result.push(canonical(index)?);
             }
@@ -227,7 +236,11 @@ fn insert(root: &mut Value, path: &[String], value: Value) -> Result<(), Binding
     )
     .map_err(|error| error.at(first))
 }
-pub(crate) fn fields(ctx: &Context<'_>, sources: &[&Parameters]) -> Result<Value, BindingError> {
+pub(crate) fn fields_mapped(
+    ctx: &Context<'_>,
+    sources: &[&Parameters],
+    map: &dyn Fn(&str) -> Result<String, BindingError>,
+) -> Result<Value, BindingError> {
     let limits = configuration(ctx);
     let mut entries = BTreeMap::new();
     let mut count = 0usize;
@@ -238,7 +251,7 @@ pub(crate) fn fields(ctx: &Context<'_>, sources: &[&Parameters]) -> Result<Value
             if count > limits.max_fields {
                 return Err(BindingError::field("$", "field_limit"));
             }
-            let path = path(name, &limits)?;
+            let path = path(name, &limits, map)?;
             if !seen.insert(path.clone()) {
                 return Err(BindingError::field(path.join("."), "duplicate_field"));
             }
@@ -301,22 +314,39 @@ fn route_fields(ctx: &Context<'_>) -> Parameters {
     }
     route
 }
-pub(crate) fn non_body_fields(ctx: &Context<'_>) -> Result<Value, BindingError> {
-    fields(ctx, &[&ctx.query, &route_fields(ctx)])
+pub(crate) fn non_body_fields<T: 'static>(ctx: &Context<'_>) -> Result<Value, BindingError> {
+    let bindings = crate::Bindings::current(ctx);
+    fields_mapped(ctx, &[&ctx.query, &route_fields(ctx)], &|name| {
+        bindings.name::<T>(name)
+    })
 }
-pub(crate) fn input(ctx: &Context<'_>, body_only: bool) -> Result<(Value, bool), BindingError> {
+pub(crate) fn input<T: 'static>(
+    ctx: &Context<'_>,
+    body_only: bool,
+) -> Result<(Value, bool), BindingError> {
     let media = media_type(ctx)?;
+    let bindings = crate::Bindings::current(ctx);
+    let mapped =
+        |sources: &[&Parameters]| fields_mapped(ctx, sources, &|name| bindings.name::<T>(name));
     let route = route_fields(ctx);
     let sources = if body_only {
         Vec::new()
     } else {
         vec![&ctx.query, &route]
     };
+    if let Some(result) = media
+        .as_deref()
+        .and_then(|media| bindings.body_value(ctx, media))
+    {
+        let mut value = bindings.names::<T>(ctx, result?)?;
+        crate::json_binding::overlay(&mut value, mapped(&sources)?);
+        return Ok((value, false));
+    }
     if crate::multipart::supports(ctx) {
         let form = crate::multipart::fields(ctx)?;
         let mut sources = sources;
         sources.insert(0, &form);
-        return Ok((fields(ctx, &sources)?, false));
+        return Ok((mapped(&sources)?, false));
     }
     let xml = media.as_deref().is_some_and(crate::xml_binding::supports);
     let json = media.as_deref().is_some_and(crate::json_binding::supports);
@@ -326,7 +356,8 @@ pub(crate) fn input(ctx: &Context<'_>, body_only: bool) -> Result<(Value, bool),
         } else {
             crate::json_binding::body(ctx)?
         };
-        crate::json_binding::overlay(&mut value, fields(ctx, &sources)?);
+        value = bindings.names::<T>(ctx, value)?;
+        crate::json_binding::overlay(&mut value, mapped(&sources)?);
         return Ok((value, xml));
     }
     if !ctx.body().is_empty() && media.as_deref() != Some("application/x-www-form-urlencoded") {
@@ -337,24 +368,43 @@ pub(crate) fn input(ctx: &Context<'_>, body_only: bool) -> Result<(Value, bool),
     let form = form(ctx)?;
     let mut sources = sources;
     sources.insert(0, &form);
-    Ok((fields(ctx, &sources)?, false))
+    Ok((mapped(&sources)?, false))
 }
 impl Context<'_> {
     #[doc = include_str!("../docs/binding.md")]
-    pub fn bind<T: DeserializeOwned>(&self) -> Result<T, BindingError> {
-        let result = input(self, false).and_then(|(value, xml)| deserialize_mode(value, self, xml));
+    pub fn bind<T: DeserializeOwned + 'static>(&self) -> Result<T, BindingError> {
+        let result = (|| {
+            let _guard = crate::binding_guard::enter::<T>(self, 0)?;
+            let bindings = crate::Bindings::current(self);
+            if let Some(result) = bindings.model_value::<T>(self) {
+                return result;
+            }
+            let (value, xml) = input::<T>(self, false)?;
+            deserialize_mode(bindings.convert::<T>(self, value, &[])?, self, xml)
+        })();
         if let Err(error) = &result {
             self.insert(error.clone());
         }
         result
     }
-    pub fn bind_query<T: DeserializeOwned>(&self) -> Result<T, BindingError> {
-        deserialize(fields(self, &[&self.query])?, self)
+    pub fn bind_query<T: DeserializeOwned + 'static>(&self) -> Result<T, BindingError> {
+        source::<T>(self, &self.query, 1)
     }
-    pub fn bind_route<T: DeserializeOwned>(&self) -> Result<T, BindingError> {
-        deserialize(fields(self, &[&self.params])?, self)
+    pub fn bind_route<T: DeserializeOwned + 'static>(&self) -> Result<T, BindingError> {
+        source::<T>(self, &self.params, 2)
     }
-    pub fn bind_form<T: DeserializeOwned>(&self) -> Result<T, BindingError> {
-        deserialize(fields(self, &[&form(self)?])?, self)
+    pub fn bind_form<T: DeserializeOwned + 'static>(&self) -> Result<T, BindingError> {
+        source::<T>(self, &form(self)?, 3)
     }
+}
+
+fn source<T: DeserializeOwned + 'static>(
+    ctx: &Context<'_>,
+    source: &Parameters,
+    kind: u8,
+) -> Result<T, BindingError> {
+    let _guard = crate::binding_guard::enter::<T>(ctx, kind)?;
+    let bindings = crate::Bindings::current(ctx);
+    let value = fields_mapped(ctx, &[source], &|name| bindings.name::<T>(name))?;
+    deserialize(bindings.convert::<T>(ctx, value, &[])?, ctx)
 }

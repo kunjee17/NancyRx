@@ -22,8 +22,10 @@ use nancyrx::nancy;
 
 mod asynchronous;
 mod binding;
+mod binding_guard;
 mod binding_policy;
 mod binding_updates;
+mod bindings;
 mod browser;
 mod catalog;
 mod constraints;
@@ -70,6 +72,7 @@ use tower::Service;
 pub use asynchronous::{AsyncRouteHandler, CancellationToken, RequestControl, ResponseFuture};
 pub use binding::{BindingConfiguration, BindingError, FieldError};
 pub use binding_policy::{BindingConfig, BindingReport, CollectionUpdate};
+pub use bindings::{BindingRegistrationError, BindingValue, Bindings};
 pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use catalog::ModuleCatalog;
 pub use constraints::{Constraint, ConstraintValue, RouteDateTime, RouteVersion};

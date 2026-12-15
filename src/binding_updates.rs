@@ -66,6 +66,7 @@ impl Operation {
         Ok(())
     }
 }
+type Convert<'a> = dyn Fn(&[String], Value) -> Result<Value, BindingError> + 'a;
 pub(crate) struct Plan<'a> {
     config: &'a BindingConfig,
     report: &'a mut BindingReport,
@@ -74,12 +75,14 @@ pub(crate) struct Plan<'a> {
     max_operations: usize,
     max_collection: usize,
     bounded: bool,
+    convert: &'a Convert<'a>,
 }
 impl<'a> Plan<'a> {
     pub fn new(
         config: &'a BindingConfig,
         report: &'a mut BindingReport,
         limits: crate::BindingConfiguration,
+        convert: &'a Convert<'a>,
     ) -> Self {
         Self {
             config,
@@ -89,6 +92,7 @@ impl<'a> Plan<'a> {
             max_operations: limits.max_fields,
             max_collection: limits.max_collection,
             bounded: false,
+            convert,
         }
     }
     pub fn finish(mut self) -> Result<Vec<Operation>, BindingError> {
@@ -120,6 +124,9 @@ impl<'a> Plan<'a> {
         default: Option<&Value>,
         path: Vec<String>,
     ) {
+        if self.bounded {
+            return;
+        }
         if !self.config.permits(&path) {
             self.report.skipped_fields.push(path.join("."));
             return;
@@ -141,15 +148,19 @@ impl<'a> Plan<'a> {
             self.report.skipped_fields.push(path.join("."));
             return;
         }
-        self.push(Operation {
-            change: Change::Set(crate::binding_policy::filtered(
-                input.clone(),
-                &path,
-                self.config,
-            )),
-            path,
-        });
+        self.set(input.clone(), path);
     }
+    fn set(&mut self, value: Value, path: Vec<String>) {
+        let value = crate::binding_policy::filtered(value, &path, self.config);
+        match (self.convert)(&path, value) {
+            Ok(value) => self.push(Operation {
+                change: Change::Set(value),
+                path,
+            }),
+            Err(error) => self.errors.extend(error.fields),
+        }
+    }
+
     fn object(
         &mut self,
         old: &Map<String, Value>,
@@ -157,6 +168,11 @@ impl<'a> Plan<'a> {
         default: Option<&Value>,
         path: Vec<String>,
     ) {
+        let mut counts = std::collections::HashMap::new();
+        for key in new.keys() {
+            *counts.entry(key.to_ascii_lowercase()).or_insert(0usize) += 1;
+        }
+        let mut reported = std::collections::HashSet::new();
         for (key, value) in new {
             let Some((key, existing)) = old.iter().find(|(k, _)| k.eq_ignore_ascii_case(key))
             else {
@@ -167,6 +183,13 @@ impl<'a> Plan<'a> {
             };
             let mut child = path.clone();
             child.push(key.clone());
+            if counts.get(&key.to_ascii_lowercase()).copied().unwrap_or(0) > 1 {
+                if reported.insert(key.to_ascii_lowercase()) {
+                    self.errors
+                        .extend(BindingError::field(child.join("."), "duplicate_field").fields);
+                }
+                continue;
+            }
             self.visit(existing, value, default.and_then(|d| d.get(key)), child);
         }
     }
@@ -194,14 +217,7 @@ impl<'a> Plan<'a> {
                 self.visit(existing, &value, default.and_then(|d| d.get(index)), child);
             } else if index == expected {
                 expected += 1;
-                self.push(Operation {
-                    change: Change::Set(crate::binding_policy::filtered(
-                        value,
-                        &child,
-                        self.config,
-                    )),
-                    path: child,
-                });
+                self.set(value, child);
             } else {
                 self.errors
                     .extend(BindingError::field(child.join("."), "index_gap").fields);

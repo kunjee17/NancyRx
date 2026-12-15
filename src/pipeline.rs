@@ -392,7 +392,21 @@ impl Nancy {
         if let Some(error) = request.extensions().get::<RequestError>() {
             return self.pipeline_error(&execution.context, error.clone()).await;
         }
-        if crate::multipart::supports(&execution.context)
+        let custom_body = execution
+            .context
+            .header("content-type")
+            .is_some_and(|value| {
+                crate::Bindings::current(&execution.context).handles_body(
+                    &value
+                        .split(';')
+                        .next()
+                        .unwrap_or_default()
+                        .trim()
+                        .to_ascii_lowercase(),
+                )
+            });
+        if !custom_body
+            && crate::multipart::supports(&execution.context)
             && let Err(error) = execution.context.multipart().await
         {
             let mut failure = RequestError::new(ErrorStage::Binding, "multipart binding failed");

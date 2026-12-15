@@ -132,7 +132,7 @@ pub(crate) fn filtered(value: Value, path: &[String], config: &BindingConfig) ->
 impl Context<'_> {
     pub fn bind_with<T>(&self, config: BindingConfig) -> Result<(T, BindingReport), BindingError>
     where
-        T: Serialize + DeserializeOwned + Default + PartialEq,
+        T: Serialize + DeserializeOwned + Default + PartialEq + 'static,
     {
         let mut model = T::default();
         let report = self.bind_to(&mut model, config)?;
@@ -144,8 +144,9 @@ impl Context<'_> {
         config: BindingConfig,
     ) -> Result<BindingReport, BindingError>
     where
-        T: Serialize + DeserializeOwned + Default + PartialEq,
+        T: Serialize + DeserializeOwned + Default + PartialEq + 'static,
     {
+        let _guard = crate::binding_guard::enter::<T>(self, 4)?;
         let result = update(self, model, &config);
         match &result {
             Ok(report) => {
@@ -164,7 +165,7 @@ fn update<T>(
     config: &BindingConfig,
 ) -> Result<BindingReport, BindingError>
 where
-    T: Serialize + DeserializeOwned + Default + PartialEq,
+    T: Serialize + DeserializeOwned + Default + PartialEq + 'static,
 {
     config.validate()?;
     let mut report = BindingReport::default();
@@ -178,7 +179,7 @@ where
         return Err(internal("non_roundtrip_model"));
     }
     let defaults = serialized(&T::default())?;
-    let (input, xml) = match crate::binding::input(ctx, config.body_only) {
+    let (input, xml) = match crate::binding::input::<T>(ctx, config.body_only) {
         Ok(input) => input,
         Err(error) if config.ignore_errors && ignorable_parse(&error) => {
             report.ignored_errors.extend(error.fields);
@@ -186,15 +187,21 @@ where
                 if config.body_only {
                     Value::Object(Default::default())
                 } else {
-                    crate::binding::non_body_fields(ctx)?
+                    crate::binding::non_body_fields::<T>(ctx)?
                 },
                 false,
             )
         }
         Err(error) => return Err(error),
     };
-    let mut plan =
-        crate::binding_updates::Plan::new(config, &mut report, crate::binding::configuration(ctx));
+    let bindings = crate::Bindings::current(ctx);
+    let convert = |path: &[String], value: Value| bindings.convert::<T>(ctx, value, path);
+    let mut plan = crate::binding_updates::Plan::new(
+        config,
+        &mut report,
+        crate::binding::configuration(ctx),
+        &convert,
+    );
     plan.visit(&original, &input, Some(&defaults), Vec::new());
     let operations = plan.finish()?;
     let mut candidate = original.clone();
