@@ -24,6 +24,7 @@ mod context;
 mod handler;
 #[cfg(feature = "macros")]
 mod macros;
+mod params;
 mod server;
 
 use std::collections::HashMap;
@@ -44,6 +45,7 @@ pub use handler::RouteHandler;
 #[doc(hidden)]
 pub use handler::WithContext;
 pub use hyper::StatusCode;
+pub use params::{ParameterError, ParameterValue, Parameters};
 pub use server::serve;
 
 /// The buffered response body used by the prototype.
@@ -86,10 +88,19 @@ impl IntoResponse for StatusCode {
 type Handler = Arc<dyn Fn(&Context<'_>) -> Response + Send + Sync>;
 type BeforeHook = Arc<dyn Fn(&Context<'_>) -> Option<Response> + Send + Sync>;
 
+/// Metadata for a resolved route. Per-route extension metadata is added separately.
+#[derive(Clone, Debug)]
+pub struct RouteInfo {
+    pub method: Method,
+    pub pattern: String,
+    pub module_prefix: String,
+}
+
 #[derive(Clone)]
 struct Route {
     handler: Handler,
     before: Arc<Vec<BeforeHook>>,
+    description: Arc<RouteInfo>,
 }
 
 impl Route {
@@ -98,8 +109,12 @@ impl Route {
             if let Some(response) = hook(context) {
                 return response;
             }
+            if let Some(response) = context.take_response() {
+                return response;
+            }
         }
-        (self.handler)(context)
+        let result = (self.handler)(context);
+        context.take_response().unwrap_or(result)
     }
 }
 
@@ -158,6 +173,15 @@ impl Nancy {
         let route = Route {
             handler: Arc::new(move |ctx| handler.respond(ctx)),
             before: Arc::clone(&self.before),
+            description: Arc::new(RouteInfo {
+                method: Method::GET,
+                pattern: path.clone(),
+                module_prefix: if self.prefix.is_empty() {
+                    "/".into()
+                } else {
+                    self.prefix.to_string()
+                },
+            }),
         };
         self.register(path.clone(), route);
         Arc::make_mut(&mut self.own_paths).push(path);
@@ -261,13 +285,15 @@ impl Nancy {
             return response;
         }
 
-        let Ok(context) = Context::for_request(&request, &matched.params) else {
+        let route = &self.routes.by_path[matched.value];
+        let Ok(context) = Context::for_request(&request, &matched.params, &route.description)
+        else {
             return text_response(
                 Bytes::from_static(b"Invalid path parameter\n"),
                 StatusCode::BAD_REQUEST,
             );
         };
-        self.routes.by_path[matched.value].respond(&context)
+        route.respond(&context)
     }
 }
 
