@@ -68,6 +68,20 @@
 /// ```
 #[macro_export]
 macro_rules! nancy {
+    (@method get) => { $crate::Method::GET };
+    (@method post) => { $crate::Method::POST };
+    (@method put) => { $crate::Method::PUT };
+    (@method patch) => { $crate::Method::PATCH };
+    (@method delete) => { $crate::Method::DELETE };
+    (@method head) => { $crate::Method::HEAD };
+    (@method options) => { $crate::Method::OPTIONS };
+    (@build $module:expr; $verb:ident $path:literal when |$predicate_ctx:ident| $condition:expr => |$ctx:ident| $body:expr; $($rest:tt)*) => {
+        $crate::nancy! { @build $module.route_when($crate::nancy!(@method $verb),$path,move |$predicate_ctx:&$crate::Context<'_>|$condition,move |$ctx:&$crate::Context<'_>|$body); $($rest)* }
+    };
+    (@build $module:expr; $verb:ident $path:literal when |$ctx:ident| $condition:expr => $body:expr; $($rest:tt)*) => {
+        $crate::nancy! { @build $module.route_when($crate::nancy!(@method $verb),$path,move |$ctx:&$crate::Context<'_>|$condition,move ||$body); $($rest)* }
+    };
+
     (@build $module:expr;) => {
         $module
     };

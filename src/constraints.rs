@@ -55,6 +55,10 @@ impl Registry {
         );
         self.custom.insert(normalized, Arc::new(f));
     }
+    pub fn signature(&self, spec: &str) -> String {
+        let (name, args) = arguments(spec);
+        format!("{}({})", name.to_ascii_lowercase(), args.join(","))
+    }
     pub fn compile(&self, spec: &str) -> Constraint {
         let (name, args) = arguments(spec);
         let name = name.to_ascii_lowercase();
