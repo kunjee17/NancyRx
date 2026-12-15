@@ -1036,7 +1036,7 @@
       "title": "Implement route descriptions and metadata modules",
       "issue": 18,
       "owner": "routing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Metadata.Modules",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Routing/RouteDescription.cs",
@@ -1063,8 +1063,19 @@
         "--feature",
         "metadata"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/metadata.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "metadata"
+        ]
+      ]
     },
     {
       "id": "config",
