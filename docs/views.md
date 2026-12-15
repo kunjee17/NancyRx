@@ -38,7 +38,8 @@ one cloned application leaves the other's source registry unchanged.
 
 Lookup tries module path/name locations, then `views/` (also `Views/`) and root.
 At each location an exact culture suffix such as `-fr-CA`, then `-fr`, precedes
-the unsuffixed fallback. `ValidationLocale` currently supplies the culture hook.
+the unsuffixed fallback. Configured `RequestCulture` supplies the culture hook; `ValidationLocale`
+remains the standalone fallback. See [localization](localization.md).
 Multiple extensions at the same priority are an error; use an explicit extension
 to resolve the ambiguity. Logical paths reject traversal and host path syntax.
 

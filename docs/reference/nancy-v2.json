@@ -2678,7 +2678,7 @@
       "title": "Implement root-path providers and safe filesystem resolution",
       "issue": 51,
       "owner": "assets",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/The-root-path",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/IRootPathProvider.cs",
@@ -2703,15 +2703,37 @@
         "--feature",
         "rootpath"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/resources.rs",
+        "tests/view_sources.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "resources",
+          "--test",
+          "view_sources"
+        ]
+      ],
+      "adaptations": [
+        "Absolute capability roots replace host-specific CLR application roots; no-follow opens protect every component and root-relative view/upload APIs are explicit."
+      ]
     },
     {
       "id": "static",
       "title": "Implement static-content conventions and secure mappings",
       "issue": 52,
       "owner": "assets",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Managing-static-content",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/StaticContent.cs",
@@ -2737,15 +2759,34 @@
         "--feature",
         "static"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/static_content.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "static_content"
+        ]
+      ],
+      "adaptations": [
+        "GET/HEAD static selection and capability opens are intentional Rust adaptations; public static successes bypass request hooks, while missing/denied-extension resources reach routing."
+      ]
     },
     {
       "id": "embedded",
       "title": "Implement embedded resources and configurable favicon behavior",
       "issue": 53,
       "owner": "assets",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Adding-a-custom-favicon",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Embedded",
@@ -2772,15 +2813,40 @@
         "--feature",
         "embedded"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/static_content.rs",
+        "tests/localization.rs",
+        "tests/views.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "static_content",
+          "--test",
+          "localization",
+          "--test",
+          "views"
+        ]
+      ],
+      "adaptations": [
+        "Rust include_bytes/include_str replace CLR resource scanning. Automatic favicon discovery uses root ICO/PNG and a unique packaged icon, rather than recursively scanning the entire application tree; explicit resource selection remains available."
+      ]
     },
     {
       "id": "culture",
       "title": "Implement culture selection and globalization conventions",
       "issue": 54,
       "owner": "assets",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Localization",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Culture",
@@ -2806,15 +2872,37 @@
         "--feature",
         "culture"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/culture.rs",
+        "tests/localization.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "culture",
+          "--test",
+          "localization"
+        ]
+      ],
+      "adaptations": [
+        "Culture is per-request typed state. Without explicit configuration the accessor defaults to en, never the process-global locale. Decimal separator formatting and date/group settings are explicit; existing Rust numeric and ISO date binding remain unchanged."
+      ]
     },
     {
       "id": "localization",
       "title": "Implement localized resources and culture-aware view resolution",
       "issue": 55,
       "owner": "assets",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Localization",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Localization",
@@ -2839,8 +2927,30 @@
         "--feature",
         "localization"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/localization.rs",
+        "tests/views.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "localization",
+          "--test",
+          "views"
+        ]
+      ],
+      "adaptations": [
+        "JSON/provider resources replace .resx runtime access; native MiniJinja named placeholders provide bounded formatting without a new parser."
+      ]
     },
     {
       "id": "identity",

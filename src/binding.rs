@@ -140,7 +140,7 @@ pub(crate) fn media_type(ctx: &Context<'_>) -> Result<Option<String>, BindingErr
     }
     Ok(Some(media))
 }
-fn form(ctx: &Context<'_>) -> Result<Parameters, BindingError> {
+pub(crate) fn form(ctx: &Context<'_>) -> Result<Parameters, BindingError> {
     if ctx.body().len() > configuration(ctx).max_body_bytes {
         let mut error = BindingError::field("$", "body_limit");
         error.status = StatusCode::PAYLOAD_TOO_LARGE;

@@ -42,12 +42,18 @@ impl ViewSourceProvider for DirectoryViews {
     fn sources(&self) -> Result<Vec<ViewSource>, ViewRegistrationError> {
         let root = cap_std::fs::Dir::open_ambient_dir(&self.root, cap_std::ambient_authority())
             .map_err(|_| ViewRegistrationError("view root unavailable".into()))?;
-        let mut output = vec![];
-        let mut total = 0;
-        walk(self, &root, Path::new(""), 0, &mut output, &mut total)?;
-        output.sort_by(|a, b| a.name.cmp(&b.name));
-        Ok(output)
+        directory_sources(self, &root)
     }
+}
+pub(crate) fn directory_sources(
+    config: &DirectoryViews,
+    root: &cap_std::fs::Dir,
+) -> Result<Vec<ViewSource>, ViewRegistrationError> {
+    let mut output = vec![];
+    let mut total = 0;
+    walk(config, root, Path::new(""), 0, &mut output, &mut total)?;
+    output.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(output)
 }
 fn walk(
     config: &DirectoryViews,
