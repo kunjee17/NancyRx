@@ -63,3 +63,21 @@ at startup. Adjacent optional captures that yield the same shape are ambiguous.
 At most eight optional segments are accepted (256 startup variants). This explicit
 resource bound is a Rust difference from Nancy's trie implementation. Route
 inventory and resolved metadata retain the original optional template once.
+
+## Greedy captures
+
+`/files/{path*}` captures one or more nonempty segments. `/files/a/b` yields
+`a/b`; `/files` and `/files/` do not supply a capture. The middle form
+`/files/{path*}/download` matches the suffix and retains the longest matching
+capture. Encoded separators and Unicode still decode once after path matching.
+Literal routes and ordinary captures win over a broader greedy alternative.
+Greedy captures occupy a whole segment; multiple greedy captures in one template
+are rejected as ambiguous.
+
+These routes use startup-compiled Rust regex automata, replacing the prototype's
+radix router because middle greedy captures cannot be represented there. The
+application keeps an immutable ordered route list shared by clones. Templates
+are limited to 8192 bytes, compiled patterns/cache to 1 MiB each, nesting to 64,
+and request paths to 16384 bytes (414 above that). Matching currently scans the
+registered routes; this is a functional routing baseline, not a throughput claim.
+Nancy has no equivalent declared resource limits; they are explicit Rust bounds.
