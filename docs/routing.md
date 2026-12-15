@@ -104,3 +104,28 @@ fail at construction with a dialect diagnostic. Compilation retains the 1 MiB
 pattern/cache and depth-64 bounds, plus a 128-segment template limit. The path
 limit is 16384 encoded bytes. The engine avoids backtracking; adversarial nested
 repetition and long-input cases are integration-tested without timing assertions.
+
+## Scoring and conditions
+
+Candidates sort by matched template segment count, then summed Nancy 2 scores:
+literal 10000, constrained capture 2000, ordinary/optional/regex capture 1000,
+composite/whole-path regex 100, greedy capture 0. Optional variants use their
+expanded segment count. The pinned `MatchResult.CompareTo` then favors the later
+declaration within a module. NancyRx follows that 2.x source behavior, despite the
+older wiki's first-declaration wording. Equal-score modules use their first explicit
+registration order; this makes Nancy's unspecified assembly-loading tie deterministic.
+
+`.get_when("/{id}", |ctx| ctx.header("x-choice") == Some("yes"), handler)`
+adds a condition; `route_when` accepts any method. The macro form is
+`get "/{id}" when |ctx| condition => response;` (or `=> |ctx| response;`).
+Conditions return `bool` or `Result<bool, E>`. They see the candidate's decoded
+parameters, metadata and upstream extensions, before module state factories/hooks.
+False skips the candidate; all-false candidates yield 404. An explicit condition
+error returns an empty 500 without exposing its value. Rust panics are programmer
+errors and are not converted into condition results.
+
+Only the selected candidate runs factories, hooks and handler. Equivalent shapes
+require a condition on at least one declaration; unconditional duplicates remain
+startup errors. `route_ambiguities()` reports equal-score/equivalent-shape conditional
+ties without evaluating callbacks. It is a structural diagnostic, not an exhaustive
+proof of arbitrary regex or custom-constraint overlap.

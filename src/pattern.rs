@@ -147,7 +147,7 @@ fn compile_segment(part: &str, registry: &Registry) -> (Segment, String, usize) 
                     name: name.into(),
                     constraint: registry.compile(spec),
                 },
-                format!("constraint:{spec}"),
+                format!("constraint:{}", registry.signature(spec)),
                 2000,
             );
         }
@@ -175,7 +175,7 @@ fn compile_segment(part: &str, registry: &Registry) -> (Segment, String, usize) 
         let internal = format!("capture{}", names.len());
         expression.push_str(&format!("(?P<{internal}>(?s:.*))"));
         let (name, constraint) = if let Some((name, spec)) = name.split_once(':') {
-            shape.push_str(&format!("{{:{spec}}}"));
+            shape.push_str(&format!("{{:{}}}", registry.signature(spec)));
             (name, Some(registry.compile(spec)))
         } else {
             shape.push_str("{}");

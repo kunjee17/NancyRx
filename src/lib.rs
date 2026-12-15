@@ -31,6 +31,7 @@ mod optional;
 mod params;
 mod pattern;
 mod response;
+mod selection;
 mod server;
 mod urls;
 
@@ -41,9 +42,10 @@ use std::sync::Arc;
 use std::task::{Context as TaskContext, Poll};
 
 use http_body_util::Full;
+pub use hyper::Method;
+use hyper::Request;
 use hyper::body::Bytes;
 use hyper::header::{ALLOW, CONTENT_TYPE, HeaderValue};
-use hyper::{Method, Request};
 use tokio::net::ToSocketAddrs;
 use tower::Service;
 
@@ -58,6 +60,7 @@ pub use hyper::StatusCode;
 pub use params::{ParameterError, ParameterValue, Parameters};
 pub use response::{ResponseBuilder, response};
 pub use rust_decimal::Decimal;
+pub use selection::{ConditionError, IntoCondition, RouteAmbiguity};
 pub use server::serve;
 pub use urls::{HttpLinks, Url, UrlError, encode_component};
 pub use uuid::Uuid;
@@ -101,6 +104,7 @@ impl IntoResponse for StatusCode {
 
 type Handler = Arc<dyn Fn(&Context<'_>) -> Response + Send + Sync>;
 type BeforeHook = Arc<dyn Fn(&Context<'_>) -> Option<Response> + Send + Sync>;
+type Predicate = Arc<dyn Fn(&Context<'_>) -> Result<bool, ConditionError> + Send + Sync>;
 type StateFactory = Arc<dyn Fn(&Context<'_>) + Send + Sync>;
 
 /// Metadata for a resolved route. Per-route extension metadata is added separately.
@@ -114,6 +118,10 @@ pub struct RouteInfo {
 
 #[derive(Clone)]
 struct Route {
+    condition: Option<Predicate>,
+    module_tag: Arc<()>,
+    module_order: usize,
+    declaration_order: usize,
     defaults: Parameters,
     handler: Handler,
     before: Arc<Vec<BeforeHook>>,
@@ -160,6 +168,7 @@ pub struct Nancy {
     identity: Option<String>,
     module_ids: Arc<HashSet<String>>,
     constraints: Arc<constraints::Registry>,
+    module_tag: Arc<()>,
 }
 
 impl Nancy {
@@ -179,6 +188,7 @@ impl Nancy {
             identity: None,
             module_ids: Arc::new(HashSet::new()),
             constraints: Arc::new(constraints::Registry::default()),
+            module_tag: Arc::new(()),
         }
     }
 
@@ -200,13 +210,30 @@ impl Nancy {
     }
 
     /// Register an arbitrary HTTP method under this module prefix.
-    pub fn route<F, Args>(mut self, method: Method, path: &str, handler: F) -> Self
+    pub fn route<F, Args>(self, method: Method, path: &str, handler: F) -> Self
+    where
+        F: RouteHandler<Args>,
+    {
+        self.register_route(method, path, handler, None)
+    }
+
+    fn register_route<F, Args>(
+        mut self,
+        method: Method,
+        path: &str,
+        handler: F,
+        condition: Option<Predicate>,
+    ) -> Self
     where
         F: RouteHandler<Args>,
     {
         optional::validate(path);
         let path = format!("{}{path}", self.prefix);
         let route = Route {
+            condition,
+            module_tag: Arc::clone(&self.module_tag),
+            module_order: 0,
+            declaration_order: self.own_paths.len(),
             defaults: Parameters::default(),
             handler: Arc::new(move |ctx| handler.respond(ctx)),
             before: Arc::clone(&self.before),
@@ -420,12 +447,16 @@ impl Nancy {
         self.register_compiled(compiled, route)
     }
 
-    fn register_compiled(&mut self, compiled: pattern::Pattern, route: Route) -> usize {
+    fn register_compiled(&mut self, compiled: pattern::Pattern, mut route: Route) -> usize {
         let path = &compiled.template;
         let routes = Arc::make_mut(&mut self.routes);
         let method = &route.description.method;
         for (pattern, existing) in &routes.entries {
-            if existing.description.method == *method {
+            if existing.description.method == *method
+                && ((existing.condition.is_none() && route.condition.is_none())
+                    || (Arc::ptr_eq(&existing.module_tag, &route.module_tag)
+                        && existing.declaration_order == route.declaration_order))
+            {
                 assert!(
                     pattern.template != *path,
                     "duplicate {method} route: {path}"
@@ -436,6 +467,12 @@ impl Nancy {
                 );
             }
         }
+        route.module_order = routes
+            .entries
+            .iter()
+            .find(|(_, r)| Arc::ptr_eq(&r.module_tag, &route.module_tag))
+            .map(|(_, r)| r.module_order)
+            .unwrap_or(routes.entries.len());
         let index = routes.entries.len();
         routes.entries.push((compiled, route));
         index
@@ -461,15 +498,20 @@ impl Nancy {
             })
             .collect();
         matches.sort_by(|(a, _), (b, _)| {
-            self.routes.entries[*b]
-                .0
-                .score
-                .cmp(&self.routes.entries[*a].0.score)
+            let (ap, ar) = &self.routes.entries[*a];
+            let (bp, br) = &self.routes.entries[*b];
+            bp.score
+                .cmp(&ap.score)
+                .then_with(|| ar.module_order.cmp(&br.module_order))
+                .then_with(|| br.declaration_order.cmp(&ar.declaration_order))
         });
-        if let Some((index, params)) = matches.iter().find(|(index, _)| {
-            self.routes.entries[*index].1.description.method == *request.method()
-        }) {
+        let mut method_matched = false;
+        for (index, params) in &matches {
             let route = &self.routes.entries[*index].1;
+            if route.description.method != *request.method() {
+                continue;
+            }
+            method_matched = true;
             let Ok(context) = Context::for_request(
                 &request,
                 params.clone(),
@@ -481,7 +523,19 @@ impl Nancy {
                     StatusCode::BAD_REQUEST,
                 );
             };
-            return route.respond(&context);
+            match route
+                .condition
+                .as_ref()
+                .map(|condition| condition(&context))
+                .unwrap_or(Ok(true))
+            {
+                Ok(true) => return route.respond(&context),
+                Ok(false) => continue,
+                Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+            }
+        }
+        if method_matched {
+            return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
         }
         let mut allowed: Vec<_> = matches
             .iter()
