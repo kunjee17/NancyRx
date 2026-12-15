@@ -80,7 +80,7 @@ and a bound Tokio listener to `nancyrx::serve` when hosting a middleware stack.
 This is an API experiment for Nancy 2.x behavior, including features inherited
 from 1.x. It currently supports synchronous handlers, standard HTTP verb routes, named path
 captures and module-level before hooks. Async handlers, body binding, advanced
-route constraints, automatic HEAD/OPTIONS and graceful shutdown are
+graceful shutdown are
 future increments. Duplicate routes and malformed registration
 paths fail during construction. Route paths are exact and case-sensitive;
 trailing slashes remain significant. A module prefix `/api/` is normalized to

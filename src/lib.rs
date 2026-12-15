@@ -169,6 +169,8 @@ pub struct Nancy {
     module_ids: Arc<HashSet<String>>,
     constraints: Arc<constraints::Registry>,
     module_tag: Arc<()>,
+    explicit_head: bool,
+    disable_405: bool,
 }
 
 impl Nancy {
@@ -189,6 +191,8 @@ impl Nancy {
             module_ids: Arc::new(HashSet::new()),
             constraints: Arc::new(constraints::Registry::default()),
             module_tag: Arc::new(()),
+            explicit_head: false,
+            disable_405: false,
         }
     }
 
@@ -416,6 +420,17 @@ impl Nancy {
         self
     }
 
+    /// Use explicitly registered HEAD routes instead of mapping HEAD to GET.
+    pub fn explicit_head_routing(mut self, enabled: bool) -> Self {
+        self.explicit_head = enabled;
+        self
+    }
+    /// Return 404 rather than 405 for paths registered under other methods.
+    pub fn disable_method_not_allowed_responses(mut self, enabled: bool) -> Self {
+        self.disable_405 = enabled;
+        self
+    }
+
     /// Inspect route descriptions without invoking any handler or state factory.
     pub fn routes(&self) -> Vec<&RouteInfo> {
         let mut routes: Vec<_> = self
@@ -505,10 +520,15 @@ impl Nancy {
                 .then_with(|| ar.module_order.cmp(&br.module_order))
                 .then_with(|| br.declaration_order.cmp(&ar.declaration_order))
         });
+        let method = if request.method() == Method::HEAD && !self.explicit_head {
+            &Method::GET
+        } else {
+            request.method()
+        };
         let mut method_matched = false;
         for (index, params) in &matches {
             let route = &self.routes.entries[*index].1;
-            if route.description.method != *request.method() {
+            if route.description.method != *method {
                 continue;
             }
             method_matched = true;
@@ -543,7 +563,14 @@ impl Nancy {
             .collect();
         allowed.sort_unstable();
         allowed.dedup();
-        if allowed.is_empty() {
+        if request.method() == Method::OPTIONS {
+            let mut response = StatusCode::OK.into_response();
+            response
+                .headers_mut()
+                .insert(ALLOW, HeaderValue::from_str(&allowed.join(", ")).unwrap());
+            return response;
+        }
+        if allowed.is_empty() || self.disable_405 {
             return text_response(Bytes::from_static(b"Not found\n"), StatusCode::NOT_FOUND);
         }
         let mut response = text_response(
@@ -567,7 +594,13 @@ impl<B> Service<Request<B>> for Nancy {
     }
 
     fn call(&mut self, request: Request<B>) -> Self::Future {
-        ready(Ok(response::finalize(self.dispatch(request))))
+        let head = request.method() == Method::HEAD;
+        let response = response::finalize(self.dispatch(request));
+        ready(Ok(if head {
+            response::head(response)
+        } else {
+            response
+        }))
     }
 }
 

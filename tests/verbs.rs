@@ -5,6 +5,7 @@ use nancyrx::{Browser, Context, Nancy, StatusCode};
 async fn all_verbs_register_at_root_and_module_prefixes() {
     for prefix in ["/", "/api/"] {
         let app = Nancy::new(prefix)
+            .explicit_head_routing(true)
             .get("/", || "GET")
             .post("/", || "POST")
             .put("/", || "PUT")
@@ -33,7 +34,11 @@ async fn all_verbs_register_at_root_and_module_prefixes() {
                 .await
                 .unwrap()
                 .assert_status(StatusCode::OK)
-                .assert_body(method.as_str());
+                .assert_body(if method == Method::HEAD {
+                    ""
+                } else {
+                    method.as_str()
+                });
         }
     }
 }
@@ -101,7 +106,7 @@ async fn optional_macro_registers_every_verb_with_or_without_context() {
         head "/" => "HEAD";
         options "/" => "OPTIONS";
     }};
-    let browser = Browser::new(app);
+    let browser = Browser::new(app.explicit_head_routing(true));
     for method in [
         Method::GET,
         Method::POST,
@@ -116,6 +121,10 @@ async fn optional_macro_registers_every_verb_with_or_without_context() {
             .send()
             .await
             .unwrap()
-            .assert_body(method.as_str());
+            .assert_body(if method == Method::HEAD {
+                ""
+            } else {
+                method.as_str()
+            });
     }
 }

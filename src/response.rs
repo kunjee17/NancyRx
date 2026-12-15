@@ -93,3 +93,26 @@ pub(crate) fn finalize(mut response: Response) -> Response {
     }
     response
 }
+
+pub(crate) fn head(mut response: Response) -> Response {
+    use hyper::body::Body as _;
+    let status = response.status();
+    if !status.is_informational()
+        && status != StatusCode::NO_CONTENT
+        && status != StatusCode::NOT_MODIFIED
+        && !response
+            .headers()
+            .contains_key(http::header::CONTENT_LENGTH)
+    {
+        let length = response.body().size_hint().exact().unwrap_or_default();
+        response.headers_mut().insert(
+            http::header::CONTENT_LENGTH,
+            http::HeaderValue::from_str(&length.to_string()).unwrap(),
+        );
+    }
+    response
+        .headers_mut()
+        .remove(http::header::TRANSFER_ENCODING);
+    *response.body_mut() = Full::new(Bytes::new());
+    response
+}

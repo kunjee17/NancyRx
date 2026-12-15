@@ -129,3 +129,21 @@ require a condition on at least one declaration; unconditional duplicates remain
 startup errors. `route_ambiguities()` reports equal-score/equivalent-shape conditional
 ties without evaluating callbacks. It is a structural diagnostic, not an exhaustive
 proof of arbitrary regex or custom-constraint overlap.
+
+## HEAD, OPTIONS and method errors
+
+By default HEAD resolves through GET, including its predicate and module pipeline;
+`ctx.method()` remains HEAD and resolved route metadata identifies GET. Explicit
+HEAD declarations are used only after `.explicit_head_routing(true)`, which also
+disables fallback to GET. Every HEAD result, including errors, suppresses its body.
+Existing content length is preserved; otherwise buffered representation length is
+computed before suppression, except for statuses that forbid it. Transfer encoding
+is removed. Native HTTP and Browser tests cover this contract.
+
+An explicit OPTIONS handler takes precedence. Otherwise OPTIONS returns empty 200
+with Allow, even for an unknown path (empty Allow), matching Nancy 2's resolver.
+Allow lists registered matching methods, sorted and deduplicated across modules;
+it does not invent implicit HEAD or OPTIONS entries. Like Nancy's trie GetOptions,
+advertisement reflects path/constraint matches without evaluating route predicates.
+`.disable_method_not_allowed_responses(true)` changes unmatched non-OPTIONS methods
+from 405 to 404 without an Allow header. These options apply to the whole application.
