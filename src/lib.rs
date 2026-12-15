@@ -24,6 +24,7 @@ mod browser;
 mod catalog;
 mod constraints;
 mod context;
+mod dependencies;
 mod environment;
 mod handler;
 mod lifecycle;
@@ -57,6 +58,10 @@ pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use catalog::ModuleCatalog;
 pub use constraints::{Constraint, ConstraintValue, RouteDateTime, RouteVersion};
 pub use context::Context;
+pub use dependencies::{
+    Dependencies, DependencyBuilder, DependencyError, DependencyLifetime, DependencyResolver,
+    DependencyScope, DependencyValue,
+};
 pub use environment::{
     ComponentConfiguration, ConfigurationError, DiagnosticsConfiguration, Environment,
     EnvironmentBuilder, JsonConfiguration, TraceConfiguration, ViewConfiguration, XmlConfiguration,
@@ -181,6 +186,7 @@ pub struct RouteCache {
 /// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
+    dependencies: Dependencies,
     environment: Arc<Environment>,
     prefix: Arc<str>,
     routes: Arc<RouteCache>,
@@ -205,6 +211,7 @@ impl Nancy {
     pub fn new(prefix: &str) -> Self {
         validate_path(prefix);
         Self {
+            dependencies: Dependencies::default(),
             environment: Arc::new(
                 Environment::builder()
                     .build()
@@ -532,7 +539,8 @@ impl Nancy {
         index
     }
 
-    fn dispatch<B>(&self, request: Request<B>) -> Response {
+    fn dispatch<B>(&self, mut request: Request<B>) -> Response {
+        dependencies::attach(self, &mut request);
         if request.uri().path().len() > 16384 {
             return StatusCode::URI_TOO_LONG.into_response();
         }
