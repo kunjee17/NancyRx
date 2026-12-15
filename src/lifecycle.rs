@@ -149,7 +149,7 @@ impl Drop for RequestScope {
         }
     }
 }
-impl<B> Service<Request<B>> for Application {
+impl<B: crate::RequestBody> Service<Request<B>> for Application {
     type Response = Response;
     type Error = Infallible;
     type Future = Pin<Box<dyn Future<Output = Result<Response, Infallible>> + Send>>;

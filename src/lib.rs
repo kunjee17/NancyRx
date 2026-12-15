@@ -31,6 +31,7 @@ mod lifecycle;
 #[cfg(feature = "macros")]
 mod macros;
 mod metadata;
+mod module_pipeline;
 mod optional;
 mod params;
 mod pattern;
@@ -39,11 +40,13 @@ mod response;
 mod routing;
 mod selection;
 mod server;
+mod transport;
 mod urls;
 
 use std::collections::HashSet;
 use std::convert::Infallible;
-use std::future::{Ready, ready};
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context as TaskContext, Poll};
 
@@ -73,6 +76,7 @@ pub use handler::WithContext;
 pub use hyper::StatusCode;
 pub use lifecycle::{Application, Bootstrapper, Cleanup, LifecycleError, RequestInfo};
 pub use metadata::{MetadataModule, RouteId, RouteMetadata};
+pub use module_pipeline::ModuleEndpoint;
 pub use params::{ParameterError, ParameterValue, Parameters};
 pub use pipeline::{
     ErrorStage, IntoPipelineCompletion, IntoPipelineResponse, Pipeline, PipelineError,
@@ -86,6 +90,7 @@ pub use routing::{
 pub use rust_decimal::Decimal;
 pub use selection::{ConditionError, IntoCondition, RouteAmbiguity};
 pub use server::serve;
+pub use transport::{BodyFuture, HttpBody, RequestBody, TransportConfiguration};
 pub use urls::{HttpLinks, Url, UrlError, encode_component};
 pub use uuid::Uuid;
 
@@ -153,27 +158,11 @@ struct Route {
     declaration_order: usize,
     defaults: Parameters,
     handler: Handler,
+    pipeline: Pipeline,
+    middleware: Option<module_pipeline::Middleware>,
     before: Arc<Vec<BeforeHook>>,
     description: Arc<RouteInfo>,
     state: Arc<Vec<StateFactory>>,
-}
-
-impl Route {
-    fn respond(&self, context: &Context<'_>) -> Response {
-        for factory in self.state.iter() {
-            factory(context);
-        }
-        for hook in self.before.iter() {
-            if let Some(response) = hook(context) {
-                return response;
-            }
-            if let Some(response) = context.take_response() {
-                return response;
-            }
-        }
-        let result = (self.handler)(context);
-        context.take_response().unwrap_or(result)
-    }
 }
 
 #[derive(Clone)]
@@ -191,6 +180,8 @@ pub struct RouteCache {
 /// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
+    module_pipeline: Pipeline,
+    module_middleware: Option<module_pipeline::Middleware>,
     global_pipeline: Pipeline,
     dependencies: Dependencies,
     environment: Arc<Environment>,
@@ -217,6 +208,8 @@ impl Nancy {
     pub fn new(prefix: &str) -> Self {
         validate_path(prefix);
         Self {
+            module_pipeline: Pipeline::default(),
+            module_middleware: None,
             global_pipeline: Pipeline::default(),
             dependencies: Dependencies::default(),
             environment: Arc::new(
@@ -279,6 +272,8 @@ impl Nancy {
         let path = format!("{}{path}", self.prefix);
         let route = Route {
             condition,
+            pipeline: self.module_pipeline.clone(),
+            middleware: self.module_middleware.clone(),
             module_tag: Arc::clone(&self.module_tag),
             module_order: 0,
             declaration_order: self.own_paths.len(),
@@ -546,14 +541,14 @@ impl Nancy {
         index
     }
 
-    fn dispatch<B>(&self, mut request: Request<B>) -> Response {
+    async fn dispatch(&self, mut request: Request<Bytes>) -> Response {
         dependencies::attach(self, &mut request);
-        self.dispatch_pipeline(&request)
+        self.dispatch_pipeline(&request).await
     }
 
-    fn dispatch_core<B>(
+    async fn dispatch_core(
         &self,
-        request: &Request<B>,
+        request: &Request<Bytes>,
         execution: &mut pipeline::Execution,
     ) -> Response {
         if request.uri().path().len() > 16384 {
@@ -671,7 +666,7 @@ impl Nancy {
             {
                 Ok(true) => {
                     execution.context = context.clone();
-                    return route.respond(&context);
+                    return route.respond(context).await;
                 }
                 Ok(false) => continue,
                 Err(error) => {
@@ -712,23 +707,40 @@ impl Nancy {
     }
 }
 
-impl<B> Service<Request<B>> for Nancy {
+impl<B: RequestBody> Service<Request<B>> for Nancy {
     type Response = Response;
     type Error = Infallible;
-    type Future = Ready<Result<Response, Infallible>>;
+    type Future = Pin<Box<dyn Future<Output = Result<Response, Infallible>> + Send>>;
 
     fn poll_ready(&mut self, _: &mut TaskContext<'_>) -> Poll<Result<(), Self::Error>> {
         Poll::Ready(Ok(()))
     }
 
     fn call(&mut self, request: Request<B>) -> Self::Future {
-        let head = request.method() == Method::HEAD;
-        let response = response::finalize(self.dispatch(request));
-        ready(Ok(if head {
-            response::head(response)
-        } else {
-            response
-        }))
+        let app = self.clone();
+        Box::pin(async move {
+            let head = request.method() == Method::HEAD;
+            let (mut parts, body) = request.into_parts();
+            let limit = app
+                .configuration::<TransportConfiguration>()
+                .cloned()
+                .unwrap_or_default()
+                .max_body_bytes;
+            let bytes = match body.read(limit).await {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    parts.extensions.insert(error);
+                    Bytes::new()
+                }
+            };
+            let response =
+                response::finalize(app.dispatch(Request::from_parts(parts, bytes)).await);
+            Ok(if head {
+                response::head(response)
+            } else {
+                response
+            })
+        })
     }
 }
 

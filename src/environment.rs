@@ -135,6 +135,8 @@ impl Default for EnvironmentBuilder {
         Self::empty()
             .provide_default(RouteConfiguration::default)
             .unwrap()
+            .provide_default(crate::TransportConfiguration::default)
+            .unwrap()
             .provide_default(JsonConfiguration::default)
             .unwrap()
             .provide_default(XmlConfiguration::default)

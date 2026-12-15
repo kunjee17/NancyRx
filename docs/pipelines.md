@@ -42,3 +42,37 @@ description with ID zero. Selected route metadata is available afterward. Predic
 candidates fork the preselection extension map so rejected candidates' insertions
 do not leak. Deliberately shared interior-mutable values retain Rust Arc semantics.
 Owned metadata prepares async/module interoperability without retaining body borrows.
+
+
+## Module hooks and Tower layers
+
+`module_pipeline(Pipeline)` applies named Before/After/OnError hooks to the
+modules own routes, including routes declared earlier. Included modules keep
+independent hooks and layers. Application policy comes from the root Nancy.
+
+Order: outer application Tower → application Before → route selection/condition
+→ module Tower readiness/request → module state factories → legacy before hooks
+→ module Before → handler → module After → module Tower response → application
+After → outer Tower response. Dependencies resolve lazily when requested;
+request-scoped services are available in every callback. A module Before response
+still runs module After. Unhandled module errors reach global OnError; a module
+OnError response resumes global After. Error hooks run once outside the module
+Tower stack, so they can also handle readiness/call errors. Failed After hooks do
+not restart After. Errors in module OnError fall back to global OnError.
+
+`module_layer(layer)` wraps a `ModuleEndpoint`, a Tower service accepting
+`http::Request<hyper::body::Bytes>`. Readiness and call use the same cloned service
+instance. Multiple registrations nest, with the last layer outermost. Layers may
+inspect/replace the payload, headers, URI and extensions; route selection has
+already happened, so URI changes do not reroute. The handler sees the transformed
+request snapshot. Root applications remain ordinary Tower services and can use
+`layer.layer(app)` as before. Cloning/configuring one module leaves others intact.
+
+Nancy now awaits bounded request collection before application pipelines. `()`
+(empty), Bytes, Vec<u8>, String, Full<Bytes> and native Incoming are supported;
+wrap other streaming bodies in `HttpBody(body)`. TransportConfiguration defaults
+to 8 MiB, counts actual bytes across frames and yields 413 on overflow, 400 on
+transport failure, through global OnError. Context.body() exposes immutable,
+reference-counted bytes for module interoperability. This is bounded buffering,
+not a streaming handler API; model binding has separate component limits.
+Dropping a pending response future drops collection/middleware and scoped state.

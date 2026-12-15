@@ -1258,7 +1258,7 @@
       "title": "Implement module hooks and Tower layer interoperability",
       "issue": 23,
       "owner": "lifecycle",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/The-before-and-after-module-hooks",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyModule.cs",
@@ -1283,8 +1283,22 @@
         "--feature",
         "modulehooks"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/module_pipeline.rs",
+        "tests/transport.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "module_pipeline",
+          "--test",
+          "transport"
+        ]
+      ]
     },
     {
       "id": "errors",
