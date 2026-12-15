@@ -16,6 +16,7 @@ pub enum ErrorStage {
     Dependency,
     Middleware,
     Rendering,
+    Validation,
     Timeout,
     Cancelled,
 }
@@ -354,6 +355,11 @@ impl Nancy {
         match self.global_pipeline.run_error(ctx, &error).await {
             Ok(Some(response)) => response,
             Ok(None) => {
+                if error.stage == ErrorStage::Validation
+                    && let Some(validation) = ctx.extension::<crate::ValidationFailure>()
+                {
+                    return crate::errors::generated(validation.public_response());
+                }
                 if error.stage == ErrorStage::Binding
                     && let Some(binding) = ctx.extension::<crate::BindingError>()
                 {

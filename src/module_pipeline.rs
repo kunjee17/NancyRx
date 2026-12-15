@@ -99,6 +99,9 @@ impl Route {
             }
         };
         response = context.take_response().unwrap_or(response);
+        if let Some(error) = response.extensions().get::<crate::ValidationFailure>() {
+            context.insert(error.clone());
+        }
         if let Some(error) = response.extensions().get::<crate::BindingError>() {
             context.insert(error.clone());
         }

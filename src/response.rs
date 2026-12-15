@@ -29,6 +29,12 @@ impl<R: IntoResponse, E: std::fmt::Display + 'static> IntoResponse for Result<R,
             Ok(value) => value.into_response(),
             Err(error) => {
                 let value = &error as &dyn std::any::Any;
+                if let Some(error) = value.downcast_ref::<crate::ModelError>() {
+                    return error.clone().into_response();
+                }
+                if let Some(error) = value.downcast_ref::<crate::ValidationFailure>() {
+                    return error.clone().into_response();
+                }
                 if let Some(error) = value.downcast_ref::<crate::BindingError>() {
                     return error.clone().into_response();
                 }

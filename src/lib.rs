@@ -52,6 +52,8 @@ mod selection;
 mod server;
 mod transport;
 mod urls;
+mod validated_handler;
+mod validation;
 mod xml_binding;
 
 use std::collections::HashSet;
@@ -109,6 +111,11 @@ pub use server::serve;
 pub use transport::{BodyFuture, HttpBody, RequestBody, TransportConfiguration};
 pub use urls::{HttpLinks, Url, UrlError, encode_component};
 pub use uuid::Uuid;
+pub use validated_handler::{AsyncValidatedHandler, ValidatedHandler};
+pub use validation::{
+    ModelError, ValidationContext, ValidationError, ValidationFailure, ValidationLocale,
+    ValidationRegistrationError, ValidationResult, Validator, Validators,
+};
 
 /// The buffered response body used by the prototype.
 pub type Body = Full<Bytes>;
