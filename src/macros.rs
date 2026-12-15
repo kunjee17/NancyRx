@@ -42,8 +42,8 @@
 /// clone a shared `Arc` before using it in multiple closures. Included module
 /// expressions are evaluated once during construction. Return values, route
 /// validation and module scope are exactly those of [`crate::Nancy`].
-/// This is a synchronous syntax prototype; it does not parse path literals at
-/// compile time or add async handlers.
+/// Async routes use `=> async |ctx| { ... };` or `=> async { ... };`.
+/// Path literals are validated when constructing the application.
 ///
 /// Unsupported declarations fail to compile:
 ///
@@ -75,6 +75,15 @@ macro_rules! nancy {
     (@method delete) => { $crate::Method::DELETE };
     (@method head) => { $crate::Method::HEAD };
     (@method options) => { $crate::Method::OPTIONS };
+    (@build $module:expr; $verb:ident $path:literal => async |$ctx:ident| $body:block; $($rest:tt)*) => {
+        $crate::nancy! { @build $module.route_async($crate::nancy!(@method $verb), $path, move |$ctx: $crate::Context<'static>| async move $body); $($rest)* }
+    };
+    (@build $module:expr; $verb:ident $path:literal => async |$ctx:ident| $body:expr; $($rest:tt)*) => {
+        $crate::nancy! { @build $module.route_async($crate::nancy!(@method $verb), $path, move |$ctx: $crate::Context<'static>| async move { $body }); $($rest)* }
+    };
+    (@build $module:expr; $verb:ident $path:literal => async $body:block; $($rest:tt)*) => {
+        $crate::nancy! { @build $module.route_async($crate::nancy!(@method $verb), $path, move || async move $body); $($rest)* }
+    };
     (@build $module:expr; $verb:ident $path:literal when |$predicate_ctx:ident| $condition:expr => |$ctx:ident| $body:expr; $($rest:tt)*) => {
         $crate::nancy! { @build $module.route_when($crate::nancy!(@method $verb),$path,move |$predicate_ctx:&$crate::Context<'_>|$condition,move |$ctx:&$crate::Context<'_>|$body); $($rest)* }
     };

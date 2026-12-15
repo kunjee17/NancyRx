@@ -50,7 +50,7 @@ impl Route {
         let result = self.invoke(context.clone()).await;
         match result {
             Ok(response) => response,
-            Err(error) => match self.pipeline.run_error(&context, &error) {
+            Err(error) => match self.pipeline.run_error(&context, &error).await {
                 Ok(Some(response)) => response,
                 Ok(None) => error_response(error),
                 Err(error) => error_response(error),
@@ -83,18 +83,26 @@ impl Route {
                     return Ok(Some(response));
                 }
             }
-            self.pipeline.run_before(&context)
+            Ok(None)
         })?;
+        let early = match early {
+            Some(response) => Some(response),
+            None => self.pipeline.run_before(&context).await?,
+        };
         let mut response = match early {
             Some(response) => response,
-            None => protected(ErrorStage::Handler, || Ok((self.handler)(&context)))?,
+            None => {
+                guarded(ErrorStage::Handler, async {
+                    (self.handler)(context.clone()).await
+                })
+                .await?
+            }
         };
         response = context.take_response().unwrap_or(response);
         if let Some(error) = response.extensions_mut().remove::<RequestError>() {
             return Err(error);
         }
-        self.pipeline.run_after(&context, &mut response)?;
-        Ok(response)
+        self.pipeline.run_after(&context, response).await
     }
 }
 impl Nancy {

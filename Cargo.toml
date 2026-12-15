@@ -31,8 +31,10 @@ hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
 regex = "1"
 percent-encoding = "2.3"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["rt"] }
 tower = { version = "0.5", features = ["util"] }
 
 [dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
 external-module = { path = "tests/fixtures/external-module" }

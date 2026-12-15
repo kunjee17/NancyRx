@@ -23,7 +23,7 @@ Use `request(Method::POST, "/path")` for arbitrary methods; `get` is shorthand.
 `header` appends headers, `query` encodes raw names/values and appends to an
 existing query, `cookie` adds validated explicit cookies, `secure` selects HTTPS,
 and `body` supplies buffered bytes to the actual service. Middleware can inspect
-the bytes; Nancy's current synchronous route context does not bind body content.
+the bytes; Context.body() exposes bounded bytes; typed binding is a separate API.
 Body binding and native streaming belong to later phases. The synthetic authority
 is `localhost`; tests using `secure` need no certificate or TLS connection.
 

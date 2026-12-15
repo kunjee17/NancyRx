@@ -6,7 +6,7 @@
 //! let app = Nancy::new("/").get("/", || "Hello, world!");
 //! ```
 //!
-//! This prototype supports synchronous handlers, named path captures and module
+//! This prototype supports synchronous and async handlers, named captures and module
 //! before hooks. Modules compose through [`Nancy::include`].
 
 #![cfg_attr(
@@ -20,6 +20,7 @@ use nancyrx::nancy;
 "#
 )]
 
+mod asynchronous;
 mod browser;
 mod catalog;
 mod constraints;
@@ -59,6 +60,7 @@ use hyper::header::{ALLOW, CONTENT_TYPE, HeaderValue};
 use tokio::net::ToSocketAddrs;
 use tower::Service;
 
+pub use asynchronous::{AsyncRouteHandler, CancellationToken, RequestControl, ResponseFuture};
 pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use catalog::ModuleCatalog;
 pub use constraints::{Constraint, ConstraintValue, RouteDateTime, RouteVersion};
@@ -132,7 +134,7 @@ impl IntoResponse for StatusCode {
     }
 }
 
-type Handler = Arc<dyn Fn(&Context<'_>) -> Response + Send + Sync>;
+type Handler = Arc<dyn Fn(Context<'static>) -> ResponseFuture + Send + Sync>;
 type BeforeHook = Arc<dyn Fn(&Context<'_>) -> Option<Response> + Send + Sync>;
 type Predicate = Arc<dyn Fn(&Context<'_>) -> Result<bool, ConditionError> + Send + Sync>;
 type StateFactory = Arc<dyn Fn(&Context<'_>) + Send + Sync>;
@@ -181,6 +183,7 @@ pub struct RouteCache {
 /// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
+    request_timeout: Option<std::time::Duration>,
     status_handlers: errors::StatusHandlers,
     module_pipeline: Pipeline,
     module_middleware: Option<module_pipeline::Middleware>,
@@ -210,6 +213,7 @@ impl Nancy {
     pub fn new(prefix: &str) -> Self {
         validate_path(prefix);
         Self {
+            request_timeout: None,
             status_handlers: errors::StatusHandlers::default(),
             module_pipeline: Pipeline::default(),
             module_middleware: None,
@@ -262,7 +266,7 @@ impl Nancy {
     }
 
     fn register_route<F, Args>(
-        mut self,
+        self,
         method: Method,
         path: &str,
         handler: F,
@@ -271,6 +275,20 @@ impl Nancy {
     where
         F: RouteHandler<Args>,
     {
+        self.register_handler(
+            method,
+            path,
+            Arc::new(move |ctx| Box::pin(std::future::ready(handler.respond(&ctx)))),
+            condition,
+        )
+    }
+    fn register_handler(
+        mut self,
+        method: Method,
+        path: &str,
+        handler: Handler,
+        condition: Option<Predicate>,
+    ) -> Self {
         optional::validate(path);
         let path = format!("{}{path}", self.prefix);
         let route = Route {
@@ -281,7 +299,7 @@ impl Nancy {
             module_order: 0,
             declaration_order: self.own_paths.len(),
             defaults: Parameters::default(),
-            handler: Arc::new(move |ctx| handler.respond(ctx)),
+            handler,
             before: Arc::clone(&self.before),
             description: Arc::new(RouteInfo {
                 id: metadata::next_route_id(),
@@ -719,25 +737,46 @@ impl<B: RequestBody> Service<Request<B>> for Nancy {
         Poll::Ready(Ok(()))
     }
 
-    fn call(&mut self, request: Request<B>) -> Self::Future {
+    fn call(&mut self, mut request: Request<B>) -> Self::Future {
         let app = self.clone();
+        let parent = request
+            .extensions()
+            .get::<RequestControl>()
+            .cloned()
+            .unwrap_or_default();
+        let control = parent.child(app.request_timeout);
+        request.extensions_mut().insert(control.clone());
+        let guard = control.cancellation.clone().drop_guard();
         Box::pin(async move {
+            let _guard = guard;
             let head = request.method() == Method::HEAD;
-            let (mut parts, body) = request.into_parts();
-            let limit = app
-                .configuration::<TransportConfiguration>()
-                .cloned()
-                .unwrap_or_default()
-                .max_body_bytes;
-            let bytes = match body.read(limit).await {
-                Ok(bytes) => bytes,
-                Err(error) => {
-                    parts.extensions.insert(error);
-                    Bytes::new()
-                }
+            let (parts, body) = request.into_parts();
+            let mut metadata = Request::new(Bytes::new());
+            *metadata.method_mut() = parts.method.clone();
+            *metadata.uri_mut() = parts.uri.clone();
+            *metadata.headers_mut() = parts.headers.clone();
+            *metadata.extensions_mut() = parts.extensions.clone();
+            let work = async {
+                let mut parts = parts;
+                let limit = app
+                    .configuration::<TransportConfiguration>()
+                    .cloned()
+                    .unwrap_or_default()
+                    .max_body_bytes;
+                let bytes = match body.read(limit).await {
+                    Ok(bytes) => bytes,
+                    Err(error) => {
+                        parts.extensions.insert(error);
+                        Bytes::new()
+                    }
+                };
+                app.dispatch(Request::from_parts(parts, bytes)).await
             };
-            let response =
-                response::finalize(app.dispatch(Request::from_parts(parts, bytes)).await);
+            let response = match control.run(work).await {
+                Ok(response) => response,
+                Err(error) => app.control_response(&metadata, error),
+            };
+            let response = response::finalize(response);
             Ok(if head {
                 response::head(response)
             } else {
