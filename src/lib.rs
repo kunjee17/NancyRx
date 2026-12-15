@@ -24,6 +24,7 @@ mod browser;
 mod catalog;
 mod constraints;
 mod context;
+mod environment;
 mod handler;
 #[cfg(feature = "macros")]
 mod macros;
@@ -55,6 +56,10 @@ pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use catalog::ModuleCatalog;
 pub use constraints::{Constraint, ConstraintValue, RouteDateTime, RouteVersion};
 pub use context::Context;
+pub use environment::{
+    ComponentConfiguration, ConfigurationError, DiagnosticsConfiguration, Environment,
+    EnvironmentBuilder, JsonConfiguration, TraceConfiguration, ViewConfiguration, XmlConfiguration,
+};
 pub use handler::RouteHandler;
 #[doc(hidden)]
 pub use handler::WithContext;
@@ -174,6 +179,7 @@ pub struct RouteCache {
 /// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
+    environment: Arc<Environment>,
     prefix: Arc<str>,
     routes: Arc<RouteCache>,
     own_paths: Arc<Vec<usize>>,
@@ -197,6 +203,11 @@ impl Nancy {
     pub fn new(prefix: &str) -> Self {
         validate_path(prefix);
         Self {
+            environment: Arc::new(
+                Environment::builder()
+                    .build()
+                    .expect("valid default environment"),
+            ),
             prefix: Arc::from(prefix.trim_end_matches('/')),
             routes: Arc::new(RouteCache::default()),
             own_paths: Arc::new(Vec::new()),
@@ -610,6 +621,7 @@ impl Nancy {
                 &route.description,
                 &route.defaults,
                 &self.configuration.application_base,
+                &self.environment,
             ) else {
                 return text_response(
                     Bytes::from_static(b"Invalid path parameter\n"),

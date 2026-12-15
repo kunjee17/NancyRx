@@ -1082,7 +1082,7 @@
       "title": "Implement the Nancy 2.x configuration environment",
       "issue": 19,
       "owner": "lifecycle",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Configuration-API-%28Draft%29",
         "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
@@ -1107,8 +1107,18 @@
         "--feature",
         "config"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/environment.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "environment"
+        ]
+      ]
     },
     {
       "id": "bootstrap",

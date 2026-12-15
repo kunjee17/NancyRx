@@ -162,6 +162,10 @@ impl Default for RouteCache {
 impl Nancy {
     pub fn routing_config(mut self, config: RouteConfiguration) -> Self {
         self.configuration = Arc::new(config.validate());
+        self.environment = Arc::new(
+            self.environment
+                .updated(self.configuration.as_ref().clone()),
+        );
         let cache = cache_mut(&mut self.routes);
         for (pattern, route) in &mut cache.entries {
             pattern.configure(&self.configuration);
