@@ -278,52 +278,71 @@ pub(crate) fn deserialize<T: DeserializeOwned>(
         xml: false,
     })
 }
-fn deserialize_xml<T: DeserializeOwned>(
+pub(crate) fn deserialize_mode<T: DeserializeOwned>(
     value: Value,
     ctx: &Context<'_>,
+    xml: bool,
 ) -> Result<T, BindingError> {
     T::deserialize(crate::form_deserializer::Deserializer {
         value,
         path: "$".into(),
         limit: configuration(ctx).max_collection,
-        xml: true,
+        xml,
     })
+}
+fn route_fields(ctx: &Context<'_>) -> Parameters {
+    let mut route = Parameters::default();
+    for (name, values) in ctx.params.iter() {
+        for value in values {
+            if let ParameterValue::Text(value) = value {
+                route.append(name, value.clone());
+            }
+        }
+    }
+    route
+}
+pub(crate) fn non_body_fields(ctx: &Context<'_>) -> Result<Value, BindingError> {
+    fields(ctx, &[&ctx.query, &route_fields(ctx)])
+}
+pub(crate) fn input(ctx: &Context<'_>, body_only: bool) -> Result<(Value, bool), BindingError> {
+    let media = media_type(ctx)?;
+    let route = route_fields(ctx);
+    let sources = if body_only {
+        Vec::new()
+    } else {
+        vec![&ctx.query, &route]
+    };
+    if crate::multipart::supports(ctx) {
+        let form = crate::multipart::fields(ctx)?;
+        let mut sources = sources;
+        sources.insert(0, &form);
+        return Ok((fields(ctx, &sources)?, false));
+    }
+    let xml = media.as_deref().is_some_and(crate::xml_binding::supports);
+    let json = media.as_deref().is_some_and(crate::json_binding::supports);
+    if xml || json {
+        let mut value = if xml {
+            crate::xml_binding::body(ctx)?
+        } else {
+            crate::json_binding::body(ctx)?
+        };
+        crate::json_binding::overlay(&mut value, fields(ctx, &sources)?);
+        return Ok((value, xml));
+    }
+    if !ctx.body().is_empty() && media.as_deref() != Some("application/x-www-form-urlencoded") {
+        let mut error = BindingError::field("$", "unsupported_media_type");
+        error.status = StatusCode::UNSUPPORTED_MEDIA_TYPE;
+        return Err(error);
+    }
+    let form = form(ctx)?;
+    let mut sources = sources;
+    sources.insert(0, &form);
+    Ok((fields(ctx, &sources)?, false))
 }
 impl Context<'_> {
     #[doc = include_str!("../docs/binding.md")]
     pub fn bind<T: DeserializeOwned>(&self) -> Result<T, BindingError> {
-        let result = (|| {
-            let media = media_type(self)?;
-            if crate::multipart::supports(self) {
-                let form = crate::multipart::fields(self)?;
-                return deserialize(fields(self, &[&form, &self.query, &self.params])?, self);
-            }
-            if media.as_deref().is_some_and(crate::xml_binding::supports) {
-                let mut value = crate::xml_binding::body(self)?;
-                crate::json_binding::overlay(
-                    &mut value,
-                    fields(self, &[&self.query, &self.params])?,
-                );
-                return deserialize_xml(value, self);
-            }
-            if media.as_deref().is_some_and(crate::json_binding::supports) {
-                let mut value = crate::json_binding::body(self)?;
-                crate::json_binding::overlay(
-                    &mut value,
-                    fields(self, &[&self.query, &self.params])?,
-                );
-                return deserialize(value, self);
-            }
-            if !self.body().is_empty()
-                && media.as_deref() != Some("application/x-www-form-urlencoded")
-            {
-                let mut error = BindingError::field("$", "unsupported_media_type");
-                error.status = StatusCode::UNSUPPORTED_MEDIA_TYPE;
-                return Err(error);
-            }
-            let form = form(self)?;
-            deserialize(fields(self, &[&form, &self.query, &self.params])?, self)
-        })();
+        let result = input(self, false).and_then(|(value, xml)| deserialize_mode(value, self, xml));
         if let Err(error) = &result {
             self.insert(error.clone());
         }
