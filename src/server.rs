@@ -1,5 +1,3 @@
-use std::convert::Infallible;
-
 use hyper::Request;
 use hyper::body::Incoming;
 use hyper::server::conn::http1;
@@ -14,9 +12,13 @@ use crate::Response;
 ///
 /// This native HTTP/1 prototype accepts connections until the future is dropped
 /// or the listener fails. It does not yet implement graceful connection draining.
+/// Each cloned service is polled for readiness by the Tower/Hyper adapter.
+/// Middleware may fail with an error convertible to a boxed thread-safe error;
+/// that error terminates its connection rather than creating an HTTP response.
 pub async fn serve<S>(listener: TcpListener, app: S) -> std::io::Result<()>
 where
-    S: Service<Request<Incoming>, Response = Response, Error = Infallible> + Clone + Send + 'static,
+    S: Service<Request<Incoming>, Response = Response> + Clone + Send + 'static,
+    S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     S::Future: Send,
 {
     loop {

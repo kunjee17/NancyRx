@@ -399,7 +399,7 @@
       "title": "Expose a reusable Tower application service",
       "issue": 4,
       "owner": "foundation",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/INancyEngine.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NancyEngine.cs"
@@ -423,8 +423,27 @@
         "--feature",
         "app"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/service.rs",
+        "tests/hello_world.rs",
+        "tests/modules.rs",
+        "tests/server.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "service",
+          "--test",
+          "hello_world",
+          "--test",
+          "modules",
+          "--test",
+          "server"
+        ]
+      ]
     },
     {
       "id": "context",
