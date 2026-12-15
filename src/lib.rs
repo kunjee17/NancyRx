@@ -113,6 +113,8 @@ struct Routes {
 ///
 /// Clones share routes and handlers. Adding routes to a clone leaves the original
 /// unchanged. Handlers run on the async executor and should not block it.
+/// The service is always ready, infallible and `Send + Sync`; readiness/errors of
+/// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
     prefix: Arc<str>,
