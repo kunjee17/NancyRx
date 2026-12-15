@@ -264,6 +264,6 @@ impl Nancy {
 }
 impl Context<'_> {
     pub fn environment(&self) -> &Environment {
-        self.environment
+        &self.environment
     }
 }

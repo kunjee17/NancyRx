@@ -1,105 +1,155 @@
-use std::sync::Mutex;
-
-use crate::{IntoResponse, Parameters, Response, RouteInfo, StatusCode};
+use crate::{Environment, IntoResponse, Parameters, Response, RouteInfo, StatusCode};
 use hyper::{HeaderMap, Method, Request, Uri};
 use percent_encoding::percent_decode_str;
+use std::{
+    marker::PhantomData,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU16, Ordering},
+    },
+};
 
-/// Metadata and decoded path captures for one matched request.
-pub struct Context<'a> {
-    /// URI segments decode once before matching. Encoded slashes remain data.
-    pub params: Parameters,
-    /// Decoded query values; repeated names preserve value order.
-    pub query: Parameters,
-    /// The selected route template rather than the concrete request path.
-    pub route: &'a RouteInfo,
-    pub(crate) application_base: &'a str,
-    pub(crate) environment: &'a crate::Environment,
-    headers: &'a HeaderMap,
-    method: &'a Method,
-    uri: &'a Uri,
-    pub(crate) upstream: &'a http::Extensions,
-    extensions: Mutex<http::Extensions>,
-    response: Mutex<Option<Response>>,
+#[derive(Clone, Default)]
+pub(crate) struct ContextState {
+    extensions: Arc<Mutex<http::Extensions>>,
+    response: Arc<Mutex<Option<Response>>>,
+    status: Arc<AtomicU16>,
 }
-
-impl<'a> Context<'a> {
-    /// Read a decoded capture, or `None` if it is not part of this route.
+impl ContextState {
+    pub fn fork(&self) -> Self {
+        Self {
+            extensions: Arc::new(Mutex::new(
+                self.extensions
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone(),
+            )),
+            ..Self::default()
+        }
+    }
+}
+/// Owned request metadata; the lifetime parameter preserves existing handler annotations.
+#[derive(Clone)]
+pub struct Context<'a> {
+    pub params: Parameters,
+    pub query: Parameters,
+    pub route: Arc<RouteInfo>,
+    pub(crate) application_base: String,
+    pub(crate) environment: Arc<Environment>,
+    headers: HeaderMap,
+    method: Method,
+    uri: Uri,
+    pub(crate) upstream: http::Extensions,
+    state: ContextState,
+    marker: PhantomData<&'a ()>,
+}
+impl Context<'_> {
     pub fn param(&self, name: &str) -> Option<&str> {
         self.params.get(name)
     }
-
-    /// Read a text header. Absent or non-text header values return `None`.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers.get(name)?.to_str().ok()
     }
-
-    /// The original HTTP method.
-    pub fn method(&self) -> &Method {
-        self.method
+    pub fn headers(&self) -> &HeaderMap {
+        &self.headers
     }
-
-    /// The original, encoded request path, without the query string.
+    pub fn method(&self) -> &Method {
+        &self.method
+    }
     pub fn path(&self) -> &str {
         self.uri.path()
     }
-
     pub fn raw_query(&self) -> Option<&str> {
         self.uri.query()
     }
-    /// The original URI, including scheme and authority when provided upstream.
     pub fn uri(&self) -> &Uri {
-        self.uri
+        &self.uri
+    }
+    pub fn resolved_route(&self) -> Option<&RouteInfo> {
+        (self.route.id.value() != 0).then_some(self.route.as_ref())
     }
     pub fn insert<T: Clone + Send + Sync + 'static>(&self, value: T) -> Option<T> {
-        self.extensions.lock().unwrap().insert(value)
+        self.state
+            .extensions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(value)
     }
     pub fn extension<T: Clone + Send + Sync + 'static>(&self) -> Option<T> {
-        self.extensions
+        self.state
+            .extensions
             .lock()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .get::<T>()
             .cloned()
             .or_else(|| self.upstream.get::<T>().cloned())
     }
     pub fn remove<T: Send + Sync + 'static>(&self) -> Option<T> {
-        self.extensions.lock().unwrap().remove::<T>()
+        self.state
+            .extensions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove::<T>()
     }
     pub fn set_response(&self, response: impl IntoResponse) {
-        *self.response.lock().unwrap() = Some(response.into_response());
+        *self
+            .state
+            .response
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(response.into_response());
     }
     pub fn response_status(&self) -> Option<StatusCode> {
-        self.response.lock().unwrap().as_ref().map(Response::status)
+        self.state
+            .response
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(Response::status)
+            .or_else(|| StatusCode::from_u16(self.state.status.load(Ordering::Relaxed)).ok())
     }
     pub(crate) fn take_response(&self) -> Option<Response> {
-        self.response.lock().unwrap().take()
+        self.state
+            .response
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
     }
-
+    pub(crate) fn state(&self) -> ContextState {
+        self.state.clone()
+    }
+    pub(crate) fn use_state(&mut self, state: ContextState) {
+        self.state = state;
+    }
+    pub(crate) fn mark_response(&self, response: &Response) {
+        self.state
+            .status
+            .store(response.status().as_u16(), Ordering::Relaxed);
+    }
+}
+impl Context<'static> {
     pub(crate) fn for_request<B>(
-        request: &'a Request<B>,
+        request: &Request<B>,
         params: Parameters,
-        route: &'a RouteInfo,
+        route: &RouteInfo,
         defaults: &Parameters,
-        application_base: &'a str,
-        environment: &'a crate::Environment,
+        application_base: &str,
+        environment: &Arc<Environment>,
     ) -> Result<Self, ()> {
-        let captures = params.overlay(defaults);
-
         Ok(Self {
-            params: captures,
+            params: params.overlay(defaults),
             query: Parameters::from_query(request.uri().query().unwrap_or_default())?,
-            route,
-            application_base,
-            environment,
-            headers: request.headers(),
-            method: request.method(),
-            uri: request.uri(),
-            upstream: request.extensions(),
-            extensions: Mutex::new(http::Extensions::new()),
-            response: Mutex::new(None),
+            route: Arc::new(route.clone()),
+            application_base: application_base.into(),
+            environment: environment.clone(),
+            headers: request.headers().clone(),
+            method: request.method().clone(),
+            uri: request.uri().clone(),
+            upstream: request.extensions().clone(),
+            state: ContextState::default(),
+            marker: PhantomData,
         })
     }
 }
-
 pub(crate) fn decode_component(value: &str) -> Result<String, ()> {
     let mut bytes = value.bytes();
     while let Some(byte) = bytes.next() {
@@ -111,7 +161,6 @@ pub(crate) fn decode_component(value: &str) -> Result<String, ()> {
             }
         }
     }
-
     percent_decode_str(value)
         .decode_utf8()
         .map(|value| value.into_owned())

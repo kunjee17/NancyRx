@@ -1214,7 +1214,7 @@
       "title": "Implement application Before, After and OnError pipelines",
       "issue": 22,
       "owner": "lifecycle",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/The-Application-Before%2C-After-and-OnError-pipelines",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/NamedPipelineBase.cs",
@@ -1239,8 +1239,19 @@
         "--feature",
         "globalhooks"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/pipeline.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--all-features",
+          "--test",
+          "pipeline"
+        ]
+      ]
     },
     {
       "id": "modulehooks",
