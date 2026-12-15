@@ -584,7 +584,7 @@
       "title": "Register modules and reusable extension catalogs",
       "issue": 8,
       "owner": "foundation",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Exploring-the-nancy-module",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/INancyModuleCatalog.cs",
@@ -609,8 +609,22 @@
         "--feature",
         "modules"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/catalog.rs",
+        "tests/modules.rs",
+        "tests/fixtures/external-module/src/lib.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "test",
+          "--locked",
+          "--test",
+          "catalog",
+          "--test",
+          "modules"
+        ]
+      ]
     },
     {
       "id": "routes",

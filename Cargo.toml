@@ -30,3 +30,6 @@ matchit = "0.9"
 percent-encoding = "2.3"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
 tower = { version = "0.5", features = ["util"] }
+
+[dev-dependencies]
+external-module = { path = "tests/fixtures/external-module" }

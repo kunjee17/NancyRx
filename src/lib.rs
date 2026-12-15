@@ -21,6 +21,7 @@ use nancyrx::nancy;
 )]
 
 mod browser;
+mod catalog;
 mod context;
 mod handler;
 #[cfg(feature = "macros")]
@@ -31,6 +32,7 @@ mod server;
 mod urls;
 
 use std::collections::HashMap;
+use std::collections::HashSet;
 use std::convert::Infallible;
 use std::future::{Ready, ready};
 use std::sync::Arc;
@@ -44,6 +46,7 @@ use tokio::net::ToSocketAddrs;
 use tower::Service;
 
 pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
+pub use catalog::ModuleCatalog;
 pub use context::Context;
 pub use handler::RouteHandler;
 #[doc(hidden)]
@@ -93,6 +96,7 @@ impl IntoResponse for StatusCode {
 
 type Handler = Arc<dyn Fn(&Context<'_>) -> Response + Send + Sync>;
 type BeforeHook = Arc<dyn Fn(&Context<'_>) -> Option<Response> + Send + Sync>;
+type StateFactory = Arc<dyn Fn(&Context<'_>) + Send + Sync>;
 
 /// Metadata for a resolved route. Per-route extension metadata is added separately.
 #[derive(Clone, Debug)]
@@ -100,6 +104,7 @@ pub struct RouteInfo {
     pub method: Method,
     pub pattern: String,
     pub module_prefix: String,
+    pub module_identity: Option<String>,
 }
 
 #[derive(Clone)]
@@ -107,10 +112,14 @@ struct Route {
     handler: Handler,
     before: Arc<Vec<BeforeHook>>,
     description: Arc<RouteInfo>,
+    state: Arc<Vec<StateFactory>>,
 }
 
 impl Route {
     fn respond(&self, context: &Context<'_>) -> Response {
+        for factory in self.state.iter() {
+            factory(context);
+        }
         for hook in self.before.iter() {
             if let Some(response) = hook(context) {
                 return response;
@@ -142,6 +151,9 @@ pub struct Nancy {
     routes: Arc<Routes>,
     own_paths: Arc<Vec<String>>,
     before: Arc<Vec<BeforeHook>>,
+    state: Arc<Vec<StateFactory>>,
+    identity: Option<String>,
+    module_ids: Arc<HashSet<String>>,
 }
 
 impl Nancy {
@@ -157,6 +169,9 @@ impl Nancy {
             routes: Arc::new(Routes::default()),
             own_paths: Arc::new(Vec::new()),
             before: Arc::new(Vec::new()),
+            state: Arc::new(Vec::new()),
+            identity: None,
+            module_ids: Arc::new(HashSet::new()),
         }
     }
 
@@ -187,7 +202,9 @@ impl Nancy {
                 } else {
                     self.prefix.to_string()
                 },
+                module_identity: self.identity.clone(),
             }),
+            state: Arc::clone(&self.state),
         };
         self.register(path.clone(), route);
         Arc::make_mut(&mut self.own_paths).push(path);
@@ -247,10 +264,75 @@ impl Nancy {
     ///
     /// Panics if an included route conflicts with an existing GET route.
     pub fn include(mut self, module: Nancy) -> Self {
+        for id in module.module_ids.iter() {
+            assert!(
+                Arc::make_mut(&mut self.module_ids).insert(id.clone()),
+                "duplicate module identity: {id}"
+            );
+        }
         for (path, route) in module.routes.by_path.iter() {
             self.register(path.clone(), route.clone());
         }
         self
+    }
+
+    /// Set this module's explicit identity; included modules retain their identities.
+    pub fn named(mut self, id: &str) -> Self {
+        catalog::validate_identity(id);
+        let ids = Arc::make_mut(&mut self.module_ids);
+        if let Some(previous) = &self.identity {
+            ids.remove(previous);
+        }
+        assert!(ids.insert(id.to_owned()), "duplicate module identity: {id}");
+        self.identity = Some(id.to_owned());
+        for path in self.own_paths.iter() {
+            Arc::make_mut(
+                &mut Arc::make_mut(&mut self.routes)
+                    .by_path
+                    .get_mut(path)
+                    .unwrap()
+                    .description,
+            )
+            .module_identity = self.identity.clone();
+        }
+        self
+    }
+
+    /// Supply isolated request state before hooks. An upstream typed value wins.
+    pub fn state<T, F>(mut self, factory: F) -> Self
+    where
+        T: Clone + Send + Sync + 'static,
+        F: Fn() -> T + Send + Sync + 'static,
+    {
+        Arc::make_mut(&mut self.state).push(Arc::new(move |ctx| {
+            if ctx.extension::<T>().is_none() {
+                ctx.insert(factory());
+            }
+        }));
+        for path in self.own_paths.iter() {
+            Arc::make_mut(&mut self.routes)
+                .by_path
+                .get_mut(path)
+                .unwrap()
+                .state = Arc::clone(&self.state);
+        }
+        self
+    }
+
+    /// Inspect route descriptions without invoking any handler or state factory.
+    pub fn routes(&self) -> Vec<&RouteInfo> {
+        let mut routes: Vec<_> = self
+            .routes
+            .by_path
+            .values()
+            .map(|r| r.description.as_ref())
+            .collect();
+        routes.sort_by(|a, b| {
+            a.pattern
+                .cmp(&b.pattern)
+                .then_with(|| a.method.as_str().cmp(b.method.as_str()))
+        });
+        routes
     }
 
     /// Bind a native HTTP/1 listener and serve this module until cancelled.
