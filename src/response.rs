@@ -28,18 +28,8 @@ impl<R: IntoResponse, E: std::fmt::Display + 'static> IntoResponse for Result<R,
         match self {
             Ok(value) => value.into_response(),
             Err(error) => {
-                let value = &error as &dyn std::any::Any;
-                if let Some(error) = value.downcast_ref::<crate::ModelError>() {
-                    return error.clone().into_response();
-                }
-                if let Some(error) = value.downcast_ref::<crate::ValidationFailure>() {
-                    return error.clone().into_response();
-                }
-                if let Some(error) = value.downcast_ref::<crate::BindingError>() {
-                    return error.clone().into_response();
-                }
-                if let Some(error) = value.downcast_ref::<crate::RequestError>() {
-                    return error.clone().response();
+                if let Some(response) = framework_failure(&error) {
+                    return response;
                 }
                 crate::pipeline::error_response(crate::RequestError::new(
                     crate::ErrorStage::Handler,
@@ -48,6 +38,21 @@ impl<R: IntoResponse, E: std::fmt::Display + 'static> IntoResponse for Result<R,
             }
         }
     }
+}
+
+pub(crate) fn framework_failure(value: &dyn std::any::Any) -> Option<Response> {
+    if let Some(error) = value.downcast_ref::<crate::ModelError>() {
+        return Some(error.clone().into_response());
+    }
+    if let Some(error) = value.downcast_ref::<crate::ValidationFailure>() {
+        return Some(error.clone().into_response());
+    }
+    if let Some(error) = value.downcast_ref::<crate::BindingError>() {
+        return Some(error.clone().into_response());
+    }
+    value
+        .downcast_ref::<crate::RequestError>()
+        .map(|error| error.clone().response())
 }
 
 /// Customize a converted body. Headers append, so repeated Set-Cookie is retained.

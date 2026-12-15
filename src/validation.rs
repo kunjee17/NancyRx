@@ -213,6 +213,7 @@ struct Entry {
     name: String,
     check: Check,
 }
+#[doc = include_str!("../docs/validation.md")]
 #[derive(Clone)]
 pub struct Validators {
     entries: Arc<HashMap<TypeId, Vec<Entry>>>,

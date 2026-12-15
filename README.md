@@ -251,3 +251,5 @@ Multipart forms and owned file bodies are documented in [multipart](docs/multipa
 Existing-model updates and exclusions are documented in [binding policy](docs/binding-policy.md).
 
 Custom model/media binders, aliases and converters are documented in [custom binding](docs/custom-binding.md).
+
+See [validation contracts and guarded handlers](docs/validation.md).
