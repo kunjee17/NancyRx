@@ -26,6 +26,7 @@ mod context;
 mod handler;
 #[cfg(feature = "macros")]
 mod macros;
+mod optional;
 mod params;
 mod response;
 mod server;
@@ -109,6 +110,7 @@ pub struct RouteInfo {
 
 #[derive(Clone)]
 struct Route {
+    defaults: Parameters,
     handler: Handler,
     before: Arc<Vec<BeforeHook>>,
     description: Arc<RouteInfo>,
@@ -197,9 +199,10 @@ impl Nancy {
     where
         F: RouteHandler<Args>,
     {
-        validate_path(path);
+        optional::validate(path);
         let path = format!("{}{path}", self.prefix);
         let route = Route {
+            defaults: Parameters::default(),
             handler: Arc::new(move |ctx| handler.respond(ctx)),
             before: Arc::clone(&self.before),
             description: Arc::new(RouteInfo {
@@ -214,8 +217,14 @@ impl Nancy {
             }),
             state: Arc::clone(&self.state),
         };
-        self.register(path.clone(), route);
-        Arc::make_mut(&mut self.own_paths).push((method, path));
+        for (variant, defaults) in optional::expand(&path) {
+            let route = Route {
+                defaults,
+                ..route.clone()
+            };
+            self.register(variant.clone(), route);
+            Arc::make_mut(&mut self.own_paths).push((method.clone(), variant));
+        }
         self
     }
 
@@ -388,6 +397,7 @@ impl Nancy {
                 .cmp(&b.pattern)
                 .then_with(|| a.method.as_str().cmp(b.method.as_str()))
         });
+        routes.dedup_by(|a, b| a.method == b.method && a.pattern == b.pattern);
         routes
     }
 
@@ -429,8 +439,12 @@ impl Nancy {
             return self.unmatched(request.method(), request.uri().path());
         };
         let route = &self.routes.by_path[&(request.method().clone(), matched.value.clone())];
-        let Ok(context) = Context::for_request(&request, &matched.params, &route.description)
-        else {
+        let Ok(context) = Context::for_request(
+            &request,
+            &matched.params,
+            &route.description,
+            &route.defaults,
+        ) else {
             return text_response(
                 Bytes::from_static(b"Invalid path parameter\n"),
                 StatusCode::BAD_REQUEST,

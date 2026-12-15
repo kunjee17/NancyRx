@@ -76,8 +76,9 @@ impl<'a> Context<'a> {
         request: &'a Request<B>,
         params: &matchit::Params<'_, '_>,
         route: &'a RouteInfo,
+        defaults: &Parameters,
     ) -> Result<Self, ()> {
-        let mut captures = Parameters::default();
+        let mut captures = defaults.clone();
         for (name, value) in params.iter() {
             captures.insert(name, decode_component(value)?);
         }
