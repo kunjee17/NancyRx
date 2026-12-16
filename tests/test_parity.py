@@ -48,7 +48,7 @@ class ParityInventoryTests(unittest.TestCase):
         self.assertGreaterEqual(len(errors), 3)
 
     def test_future_features_are_not_reported_as_implemented(self):
-        row = next(r for r in self.inventory["features"] if r["id"] == "forms")
+        row = next(r for r in self.inventory["features"] if r["id"] == "tls")
         self.assertEqual(parity.feature_status(row), 2)
         self.assertEqual(parity.feature_status({"status": "implemented"}), 0)
 

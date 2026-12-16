@@ -71,20 +71,28 @@ impl Route {
         })
     }
     async fn run_module(&self, context: Context<'static>) -> Result<Response, RequestError> {
+        if !self.security.authentication.is_empty() {
+            context.insert(crate::security::ModuleChallenge);
+        }
         protected(ErrorStage::Dependency, || {
             for factory in self.state.iter() {
                 factory(&context);
             }
             Ok(())
         })?;
-        let early = protected(ErrorStage::Before, || {
-            for hook in self.before.iter() {
-                if let Some(response) = hook(&context).or_else(|| context.take_response()) {
-                    return Ok(Some(response));
+        let security = self.security.before(&context).await?;
+        let early = if security.is_some() {
+            security
+        } else {
+            protected(ErrorStage::Before, || {
+                for hook in self.before.iter() {
+                    if let Some(response) = hook(&context).or_else(|| context.take_response()) {
+                        return Ok(Some(response));
+                    }
                 }
-            }
-            Ok(None)
-        })?;
+                Ok(None)
+            })?
+        };
         let early = match early {
             Some(response) => Some(response),
             None => self.pipeline.run_before(&context).await?,
@@ -109,7 +117,9 @@ impl Route {
         if let Some(error) = response.extensions_mut().remove::<RequestError>() {
             return Err(error);
         }
-        self.pipeline.run_after(&context, response).await
+        let mut response = self.pipeline.run_after(&context, response).await?;
+        self.security.after(&context, &mut response);
+        Ok(response)
     }
 }
 impl Nancy {

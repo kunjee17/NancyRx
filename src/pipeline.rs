@@ -439,6 +439,16 @@ impl Nancy {
             return StatusCode::BAD_REQUEST.into_response();
         };
         let mut execution = Execution { context };
+        if let Some(response) = crate::security::transport_guard(&execution.context) {
+            return response;
+        }
+        if let Err(error) = protected(ErrorStage::Before, || {
+            crate::sessions::prepare(&execution.context).map_err(|_| {
+                crate::security::request_error("session_unavailable", StatusCode::BAD_REQUEST)
+            })
+        }) {
+            return self.pipeline_error(&execution.context, error).await;
+        }
         let mut request = request.clone();
         if request.extensions().get::<RequestError>().is_none() {
             match crate::culture::prepare(&mut execution.context).await {
@@ -460,17 +470,22 @@ impl Nancy {
             && let Some(content) = self.environment.get::<crate::StaticContent>()
         {
             match content.respond(&execution.context).await {
-                Ok(Some(response)) => return response,
+                Ok(Some(response)) => return crate::security::finish(&execution.context, response),
                 Ok(None) => {}
                 Err(error) => return self.pipeline_error(&execution.context, error).await,
             }
         }
-        let response = self.dispatch_execution(&request, &mut execution).await;
+        let response = match crate::security::before_global(&execution.context).await {
+            Ok(Some(response)) => response,
+            Ok(None) => self.dispatch_execution(&request, &mut execution).await,
+            Err(error) => self.pipeline_error(&execution.context, error).await,
+        };
         let response = match crate::cache::jsonp(&execution.context, response).await {
             Ok(response) => response,
             Err(error) => self.pipeline_error(&execution.context, error).await,
         };
-        self.render_status(&execution.context, response)
+        let response = self.render_status(&execution.context, response);
+        crate::security::finish(&execution.context, response)
     }
     async fn dispatch_execution(
         &self,

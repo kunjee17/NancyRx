@@ -61,6 +61,7 @@ impl CachePolicy {
         }
         if [Method::GET, Method::HEAD].contains(ctx.method())
             && response.status() == StatusCode::OK
+            && !response.headers().contains_key(http::header::SET_COOKIE)
             && self.not_modified(ctx)
         {
             *response.status_mut() = StatusCode::NOT_MODIFIED;
@@ -72,6 +73,9 @@ impl CachePolicy {
         response
     }
     pub fn not_modified(&self, ctx: &Context<'_>) -> bool {
+        if crate::security::is_private(ctx) {
+            return false;
+        }
         if let Some(value) = ctx.header("if-none-match") {
             return self.etag.as_ref().is_some_and(|etag| {
                 value.split(',').any(|v| {
@@ -154,7 +158,9 @@ pub(crate) async fn jsonp(ctx: &Context<'_>, response: Response) -> Result<Respo
         .get::<JsonpConfiguration>()
         .cloned()
         .unwrap_or_default();
-    if !config.enabled
+    if crate::security::is_private(ctx)
+        || response.headers().contains_key(http::header::SET_COOKIE)
+        || !config.enabled
         || ctx.method() != Method::GET
         || !response.status().is_success()
         || response.extensions().get::<JsonEligible>().is_none()

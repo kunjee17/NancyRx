@@ -80,7 +80,8 @@ and a bound Tokio listener to `nancyrx::serve` when hosting a middleware stack.
 This is an API experiment for Nancy 2.x behavior, including features inherited
 from 1.x. It supports synchronous and async handlers, standard HTTP verbs, named/optional/greedy
 and regex captures, typed constraints, conditional routes and module-level before
-hooks. Body binding and graceful shutdown are future increments.
+hooks. Body binding includes forms, JSON, XML and multipart data; graceful shutdown
+and further host adapters are planned in milestone 9.
 Ambiguous unconditional routes and malformed declarations fail during construction.
 Nancy 2 defaults use case-insensitive literals and ignore empty path segments;
 `RouteConfiguration::strict()` preserves case and slash significance. A module
@@ -272,3 +273,11 @@ embedded resources, locale selection and translated texts.
 
 Run `cargo run --example localized_assets` for a source-free asset bundle and
 localized MiniJinja page. Visit `/`, `/fr/` and `/assets/app.css`.
+
+See [identity, authentication and security](docs/security.md) for claims policies,
+Basic/stateless/Forms authentication, protected cookie sessions, CSRF and HTTPS
+requirements. `cargo run --locked --example security` composes a public greeting,
+an authenticated API, a CSRF view and cookie sessions. Supply a persisted
+64-random-byte key as unpadded URL-safe Base64 in `NANCY_SECURITY_KEY`; its bearer
+value `example` is deliberately a demonstration verifier. Use verified TLS in
+deployment; the current HTTP runner is for local exploration.

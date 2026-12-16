@@ -21,6 +21,7 @@ use nancyrx::nancy;
 )]
 
 mod asynchronous;
+mod authentication;
 mod binding;
 mod binding_guard;
 mod binding_policy;
@@ -32,13 +33,18 @@ mod cache;
 mod catalog;
 mod constraints;
 mod context;
+mod cookies;
+mod cryptography;
+mod csrf;
 mod culture;
 mod dependencies;
 mod environment;
 mod errors;
 mod form_deserializer;
 mod formatters;
+mod forms_auth;
 mod handler;
+mod identity;
 mod jinja_views;
 mod json_binding;
 mod lifecycle;
@@ -56,9 +62,11 @@ mod pipeline;
 mod resources;
 mod response;
 mod routing;
+mod security;
 mod selection;
 mod serializers;
 mod server;
+mod sessions;
 mod static_content;
 mod transport;
 mod urls;
@@ -84,6 +92,9 @@ use tokio::net::ToSocketAddrs;
 use tower::Service;
 
 pub use asynchronous::{AsyncRouteHandler, CancellationToken, RequestControl, ResponseFuture};
+pub use authentication::{
+    Authentication, BasicAuthentication, BasicPrompt, Https, TransportSecurity,
+};
 pub use binding::{BindingConfiguration, BindingError, FieldError};
 pub use binding_policy::{BindingConfig, BindingReport, CollectionUpdate};
 pub use bindings::{BindingRegistrationError, BindingValue, Bindings};
@@ -91,6 +102,13 @@ pub use browser::{Browser, BrowserError, BrowserRequest, BrowserResponse};
 pub use catalog::ModuleCatalog;
 pub use constraints::{Constraint, ConstraintValue, RouteDateTime, RouteVersion};
 pub use context::Context;
+pub use cookies::{CookieSettings, RequestCookies, SameSite};
+pub use cryptography::{
+    AesGcmEncryption, AuthenticationCodeProvider, Cryptography, EncryptionProvider, KeyBytes,
+    KeyGenerator, KeyMaterial, KeyProvider, KeyRing, NoEncryption, ProtectionError, Sha256Hmac,
+    SystemKeyGenerator,
+};
+pub use csrf::Csrf;
 pub use dependencies::{
     Dependencies, DependencyBuilder, DependencyError, DependencyLifetime, DependencyResolver,
     DependencyScope, DependencyValue,
@@ -99,10 +117,12 @@ pub use environment::{
     ComponentConfiguration, ConfigurationError, DiagnosticsConfiguration, Environment,
     EnvironmentBuilder, JsonConfiguration, TraceConfiguration, ViewConfiguration, XmlConfiguration,
 };
+pub use forms_auth::FormsAuthentication;
 pub use handler::RouteHandler;
 #[doc(hidden)]
 pub use handler::WithContext;
 pub use hyper::StatusCode;
+pub use identity::{Authorization, Claim, ClaimRequirement, Identity, Principal};
 pub use lifecycle::{Application, Bootstrapper, Cleanup, LifecycleError, RequestInfo};
 pub use metadata::{MetadataModule, RouteId, RouteMetadata};
 pub use module_pipeline::ModuleEndpoint;
@@ -118,8 +138,10 @@ pub use routing::{
     RouteMatcherFactory, RouteResolver, RoutingError,
 };
 pub use rust_decimal::Decimal;
+pub use security::{SecurityClock, SecurityError};
 pub use selection::{ConditionError, IntoCondition, RouteAmbiguity};
 pub use server::serve;
+pub use sessions::{JsonSessionSerializer, Session, SessionSerializer, Sessions};
 pub use transport::{BodyFuture, HttpBody, RequestBody, TransportConfiguration};
 pub use urls::{HttpLinks, Url, UrlError, encode_component};
 pub use uuid::Uuid;
@@ -191,6 +213,7 @@ pub struct RouteInfo {
 
 #[derive(Clone)]
 struct Route {
+    security: security::SecurityScope,
     condition: Option<Predicate>,
     module_tag: Arc<()>,
     module_order: usize,
@@ -219,6 +242,7 @@ pub struct RouteCache {
 /// outer Tower middleware are independent and are respected by [`serve`].
 #[derive(Clone)]
 pub struct Nancy {
+    module_security: security::SecurityScope,
     request_timeout: Option<std::time::Duration>,
     status_handlers: errors::StatusHandlers,
     module_pipeline: Pipeline,
@@ -249,6 +273,7 @@ impl Nancy {
     pub fn new(prefix: &str) -> Self {
         validate_path(prefix);
         Self {
+            module_security: security::SecurityScope::default(),
             request_timeout: None,
             status_handlers: errors::StatusHandlers::default(),
             module_pipeline: Pipeline::default(),
@@ -328,6 +353,7 @@ impl Nancy {
         optional::validate(path);
         let path = format!("{}{path}", self.prefix);
         let route = Route {
+            security: self.module_security.clone(),
             condition,
             pipeline: self.module_pipeline.clone(),
             middleware: self.module_middleware.clone(),

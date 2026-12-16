@@ -2957,7 +2957,7 @@
       "title": "Implement claims-based principals and module/route authorization",
       "issue": 56,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/ModuleSecurity.cs",
@@ -2982,15 +2982,37 @@
         "--feature",
         "identity"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_foundation.rs",
+        "tests/security_boundaries.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_foundation",
+          "--test",
+          "security_boundaries"
+        ]
+      ],
+      "adaptations": [
+        "Explicit Rust policies replace implicit extension-installed hooks; primary-identity authentication and cross-identity claims follow Nancy 2. Typed domain data replaces dynamic casts."
+      ]
     },
     {
       "id": "cookies",
       "title": "Implement request cookies and response cookie helpers",
       "issue": 57,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Cookies",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/ResponseExtensions.cs",
@@ -3015,15 +3037,37 @@
         "--feature",
         "cookies"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_foundation.rs",
+        "tests/security_boundaries.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_foundation",
+          "--test",
+          "security_boundaries"
+        ]
+      ],
+      "adaptations": [
+        "The maintained cookie crate handles percent-encoded cookie values. Duplicate names fail closed; Secure/HttpOnly/SameSite defaults and prefix/Partitioned checks are explicit modern-browser adaptations."
+      ]
     },
     {
       "id": "crypto",
       "title": "Implement cryptography-provider and key-management contracts",
       "issue": 58,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Cryptography",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Encryption.MachineKey",
@@ -3050,15 +3094,37 @@
         "--feature",
         "crypto"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_foundation.rs",
+        "tests/security_boundaries.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_foundation",
+          "--test",
+          "security_boundaries"
+        ]
+      ],
+      "adaptations": [
+        "Maintained ring AES-256-GCM and HMAC-SHA-256 replace Nancy AES-CBC/HMAC defaults. Host KeyProvider replaces the MachineKey role; versioned purpose-bound ciphertext is not .NET wire compatible. NoEncryption cannot protect cookies. Key lifecycle and random nonce usage boundaries are documented in docs/security.md."
+      ]
     },
     {
       "id": "sessions",
       "title": "Implement cookie-backed sessions and session providers",
       "issue": 59,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Session",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Sessions"
@@ -3082,15 +3148,40 @@
         "--feature",
         "sessions"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_sessions.rs",
+        "tests/security_example.rs",
+        "tests/security_boundaries.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_sessions",
+          "--test",
+          "security_example",
+          "--test",
+          "security_boundaries"
+        ]
+      ],
+      "adaptations": [
+        "Explicit cookie configuration enables sessions; the default disabled handle returns errors for data operations. Shared host keys and serializer contracts support restart/multi-instance use. Invalid tickets recover empty; client-side replay and concurrent-update boundaries are documented."
+      ]
     },
     {
       "id": "csrf",
       "title": "Implement anti-forgery tokens and view integration",
       "issue": 60,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/Csrf.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/DefaultCsrfTokenValidator.cs",
@@ -3115,15 +3206,40 @@
         "--feature",
         "csrf"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_csrf_forms.rs",
+        "tests/security_boundaries.rs",
+        "tests/security_example.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_csrf_forms",
+          "--test",
+          "security_boundaries",
+          "--test",
+          "security_example"
+        ]
+      ],
+      "adaptations": [
+        "Fresh encrypted submission tokens bind a protected client cookie and current identity without requiring sessions. Configurable safe methods and an additional validator preserve cryptographic checks. MiniJinja and shared context helpers supply view integration; original SSVE grammar remains #116."
+      ]
     },
     {
       "id": "basic",
       "title": "Implement Basic authentication middleware",
       "issue": 61,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Authentication.Basic",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Authentication.Basic.Tests"
@@ -3147,15 +3263,37 @@
         "--feature",
         "basic"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_authentication.rs",
+        "tests/security_csrf_forms.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_authentication",
+          "--test",
+          "security_csrf_forms"
+        ]
+      ],
+      "adaptations": [
+        "Installing an authenticator and requiring authentication are explicit separate builder operations. Strict scheme boundary, UTF-8/canonical Base64 parsing and temporary decoded-byte zeroization tighten credential handling; prompt policies retain Nancy roles."
+      ]
     },
     {
       "id": "stateless",
       "title": "Implement stateless request authentication hooks",
       "issue": 62,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Authentication.Stateless",
         "https://github.com/NancyFx/Nancy/wiki/Stateless-authentication"
@@ -3179,15 +3317,37 @@
         "--feature",
         "stateless"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_authentication.rs",
+        "tests/security_example.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_authentication",
+          "--test",
+          "security_example"
+        ]
+      ],
+      "adaptations": [
+        "Async application-owned callbacks or trusted upstream Principal extensions supply identities. First authenticated identity wins. No removed Token package is recreated; the runnable example demonstrates a bearer verifier integration."
+      ]
     },
     {
       "id": "forms",
       "title": "Implement Forms authentication and login/logout helpers",
       "issue": 63,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Authentication.Forms",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Authentication.Forms.Tests",
@@ -3212,15 +3372,37 @@
         "--feature",
         "forms"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_csrf_forms.rs",
+        "tests/security_boundaries.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_csrf_forms",
+          "--test",
+          "security_boundaries"
+        ]
+      ],
+      "adaptations": [
+        "Async application-owned identifier lookup replaces static global Forms configuration. Server ticket expiry and mandatory CSRF checks protect login/logout; validated local targets, module challenge precedence and explicit redirect=false support hybrid UI/API apps."
+      ]
     },
     {
       "id": "httpsguard",
       "title": "Implement HTTPS requirements and secure redirect generation",
       "issue": 64,
       "owner": "security",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/ModuleSecurity.cs",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests/Unit/Security/ModuleSecurityFixture.cs"
@@ -3244,8 +3426,30 @@
         "--feature",
         "httpsguard"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/security_foundation.rs",
+        "tests/security_boundaries.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1",
+          "--test",
+          "security_foundation",
+          "--test",
+          "security_boundaries"
+        ]
+      ],
+      "adaptations": [
+        "Only trusted TransportSecurity metadata proves TLS. Configured canonical authorities replace untrusted Host reflection; validated optional ports and original base/path/query are preserved. Native GET-only 302/non-GET rejection remains; TLS/proxy adapters are milestone 9."
+      ]
     },
     {
       "id": "server",
