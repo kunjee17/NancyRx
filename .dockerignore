@@ -1,0 +1,13 @@
+.git
+.agents
+.codex
+.aws
+.serena
+**/__pycache__
+target
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx

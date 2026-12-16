@@ -1,0 +1,39 @@
+services:
+  nancy:
+    build:
+      context: ..
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-1}
+    environment:
+      NANCY_SECURITY_KEY: ${NANCY_SECURITY_KEY:?set a shared protection key}
+      NANCY_BEARER_TOKEN: ${NANCY_BEARER_TOKEN:?set an application bearer token}
+      NANCY_BIND: 0.0.0.0:3000
+      NANCY_BASE: /app
+      NANCY_TRUSTED_PROXIES: ${NANCY_PROXY_IP:-172.30.42.2}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 35s
+    networks:
+      app:
+        ipv4_address: ${NANCY_APP_IP:-172.30.42.3}
+  proxy:
+    image: nginx:stable-alpine
+    environment:
+      NANCY_PUBLIC_AUTHORITY: ${NANCY_PUBLIC_AUTHORITY:?set the public host and port}
+      NGINX_ENVSUBST_FILTER: ^NANCY_
+    ports:
+      - "${NANCY_PUBLISH_HOST:-127.0.0.1}:${NANCY_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${NANCY_CERTIFICATE_FILE:?set a PEM certificate path}:/etc/nginx/tls/cert.pem:ro
+      - ${NANCY_PRIVATE_KEY_FILE:?set a PEM private-key path}:/etc/nginx/tls/key.pem:ro
+    depends_on: [nancy]
+    networks:
+      app:
+        ipv4_address: ${NANCY_PROXY_IP:-172.30.42.2}
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: ${NANCY_SUBNET:-172.30.42.0/24}

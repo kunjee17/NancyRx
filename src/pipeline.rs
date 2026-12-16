@@ -439,6 +439,9 @@ impl Nancy {
             return StatusCode::BAD_REQUEST.into_response();
         };
         let mut execution = Execution { context };
+        if let Err(error) = crate::proxy::prepare(&execution.context) {
+            return self.pipeline_error(&execution.context, error).await;
+        }
         if let Some(response) = crate::security::transport_guard(&execution.context) {
             return response;
         }

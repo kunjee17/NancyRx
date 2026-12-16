@@ -281,3 +281,5 @@ an authenticated API, a CSRF view and cookie sessions. Supply a persisted
 64-random-byte key as unpadded URL-safe Base64 in `NANCY_SECURITY_KEY`; its bearer
 value `example` is deliberately a demonstration verifier. Use verified TLS in
 deployment; the current HTTP runner is for local exploration.
+
+Hosting, TLS, reverse proxies, protocol upgrades and container deployment: [deployment guide](docs/hosting.md).

@@ -62,4 +62,12 @@ view-fixtures:
     python3 scripts/check-view-fixtures.py
 
 # Full local verification: both feature configurations, then coverage and CRAP.
-verify: (check "--all-features") (check "--no-default-features") view-fixtures crap
+verify: (check "--all-features") (check "--no-default-features") view-fixtures host-smoke crap
+
+# Build and run the CLI without its source tree, including SIGTERM shutdown.
+host-smoke:
+    python3 scripts/check-host-deployment.py
+
+# Exercise the actual container through a TLS Nginx proxy (requires Docker).
+docker-smoke:
+    python3 scripts/check-docker-deployment.py

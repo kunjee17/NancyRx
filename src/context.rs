@@ -40,6 +40,7 @@ pub struct Context<'a> {
     headers: HeaderMap,
     method: Method,
     uri: Uri,
+    version: http::Version,
     pub(crate) upstream: http::Extensions,
     state: ContextState,
     marker: PhantomData<&'a ()>,
@@ -56,6 +57,7 @@ impl Context<'_> {
             headers: self.headers.clone(),
             method: self.method.clone(),
             uri: self.uri.clone(),
+            version: self.version,
             upstream: self.upstream.clone(),
             state: self.state.clone(),
             marker: PhantomData,
@@ -68,6 +70,7 @@ impl Context<'_> {
         let mut request = Request::new(self.body.clone());
         *request.method_mut() = self.method.clone();
         *request.uri_mut() = self.uri.clone();
+        *request.version_mut() = self.version;
         *request.headers_mut() = self.headers.clone();
         *request.extensions_mut() = self.upstream.clone();
         request
@@ -77,6 +80,7 @@ impl Context<'_> {
         self.headers = request.headers().clone();
         self.method = request.method().clone();
         self.uri = request.uri().clone();
+        self.version = request.version();
         self.query = Parameters::from_query(request.uri().query().unwrap_or_default())?;
         self.upstream = request.extensions().clone();
         Ok(())
@@ -101,6 +105,9 @@ impl Context<'_> {
     }
     pub fn uri(&self) -> &Uri {
         &self.uri
+    }
+    pub fn version(&self) -> http::Version {
+        self.version
     }
     pub fn resolved_route(&self) -> Option<&RouteInfo> {
         (self.route.id.value() != 0).then_some(self.route.as_ref())
@@ -185,6 +192,7 @@ impl Context<'static> {
             headers: request.headers().clone(),
             method: request.method().clone(),
             uri: request.uri().clone(),
+            version: request.version(),
             upstream: request.extensions().clone(),
             state: ContextState::default(),
             marker: PhantomData,

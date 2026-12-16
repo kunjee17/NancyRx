@@ -185,7 +185,7 @@ methods are rejected with 403. `Https::reject()` always rejects insecure request
 Use application, module or route guards as needed. Only trusted
 `TransportSecurity::Tls` metadata satisfies a guard. URI schemes and forwarded
 headers do not prove TLS. `Browser::secure()` simulates verified TLS for tests;
-TLS/proxy adapters themselves belong to milestone 9.
+Native TLS and trusted-proxy adapters are described in [hosting and deployment](hosting.md).
 
 Authenticated, session-accessing, token-rendering and cookie-writing responses use
 no-store, drop validators and bypass conditional 304 helpers and JSONP. Public

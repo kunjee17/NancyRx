@@ -44,6 +44,7 @@ mod form_deserializer;
 mod formatters;
 mod forms_auth;
 mod handler;
+mod hosting;
 mod identity;
 mod jinja_views;
 mod json_binding;
@@ -57,8 +58,10 @@ mod multipart;
 mod negotiation;
 mod optional;
 mod params;
+mod pass_through;
 mod pattern;
 mod pipeline;
+mod proxy;
 mod resources;
 mod response;
 mod routing;
@@ -68,13 +71,18 @@ mod serializers;
 mod server;
 mod sessions;
 mod static_content;
+#[cfg(feature = "tls")]
+mod tls;
 mod transport;
+mod upgrades;
 mod urls;
 mod validated_handler;
 mod validation;
 mod validation_rules;
 mod view_sources;
 mod views;
+#[cfg(feature = "websockets")]
+mod websockets;
 mod xml_binding;
 
 use std::collections::HashSet;
@@ -121,6 +129,7 @@ pub use forms_auth::FormsAuthentication;
 pub use handler::RouteHandler;
 #[doc(hidden)]
 pub use handler::WithContext;
+pub use hosting::{ConnectionInfo, Host, HostError, HostReport, RunningHost};
 pub use hyper::StatusCode;
 pub use identity::{Authorization, Claim, ClaimRequirement, Identity, Principal};
 pub use lifecycle::{Application, Bootstrapper, Cleanup, LifecycleError, RequestInfo};
@@ -128,10 +137,12 @@ pub use metadata::{MetadataModule, RouteId, RouteMetadata};
 pub use module_pipeline::ModuleEndpoint;
 pub use multipart::{MultipartConfiguration, MultipartData, UploadedFile};
 pub use params::{ParameterError, ParameterValue, Parameters};
+pub use pass_through::PassThrough;
 pub use pipeline::{
     ErrorStage, IntoPipelineCompletion, IntoPipelineResponse, Pipeline, PipelineError,
     PipelineStage, RequestError,
 };
+pub use proxy::{ExternalRequest, TrustedProxies};
 pub use response::{ResponseBuilder, response};
 pub use routing::{
     MatchInput, ResolveRequest, RouteCandidate, RouteConfiguration, RouteMatcher,
@@ -142,6 +153,8 @@ pub use security::{SecurityClock, SecurityError};
 pub use selection::{ConditionError, IntoCondition, RouteAmbiguity};
 pub use server::serve;
 pub use sessions::{JsonSessionSerializer, Session, SessionSerializer, Sessions};
+#[cfg(feature = "tls")]
+pub use tls::{ClientAuthentication, ClientCertificates, Tls, rustls};
 pub use transport::{BodyFuture, HttpBody, RequestBody, TransportConfiguration};
 pub use urls::{HttpLinks, Url, UrlError, encode_component};
 pub use uuid::Uuid;
@@ -151,6 +164,8 @@ pub use validation::{
     ValidationRegistrationError, ValidationResult, Validator, Validators,
 };
 pub use validation_rules::{RuleDescription, Rules, TextRule};
+#[cfg(feature = "websockets")]
+pub use websockets::{WebSocket, WebSocketMessage, WebSocketOptions};
 
 pub use body::{Body, BodyError, file, materialize};
 
