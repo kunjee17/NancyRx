@@ -18,6 +18,7 @@ pub struct Body {
     inner: Inner,
     cancellation: Option<Pin<Box<dyn Future<Output = ()> + Send>>>,
     guard: Option<tokio_util::sync::DropGuard>,
+    trace: Option<Box<crate::tracing::TraceGuard>>,
 }
 impl std::fmt::Debug for Body {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -51,6 +52,7 @@ impl Body {
             inner: Inner::Buffered(Full::new(bytes)),
             cancellation: None,
             guard: None,
+            trace: None,
         }
     }
     pub fn from_http<B>(body: B) -> Self
@@ -62,6 +64,7 @@ impl Body {
             inner: Inner::Stream(body.map_err(Into::into).boxed_unsync()),
             cancellation: None,
             guard: None,
+            trace: None,
         }
     }
     pub fn stream<S, E>(stream: S) -> Self
@@ -73,6 +76,11 @@ impl Body {
     }
     pub fn is_streaming(&self) -> bool {
         matches!(self.inner, Inner::Stream(_))
+    }
+    pub(crate) fn traced(&mut self, trace: crate::tracing::TraceGuard) {
+        if trace.is_active() {
+            self.trace = Some(Box::new(trace));
+        }
     }
     pub(crate) fn controlled(
         &mut self,
@@ -102,6 +110,9 @@ impl HttpBody for Body {
             .as_mut()
             .is_some_and(|f| f.as_mut().poll(cx).is_ready())
         {
+            if let Some(mut trace) = self.trace.take() {
+                trace.finish(crate::TraceOutcome::Cancelled);
+            }
             self.release();
             return Poll::Ready(Some(Err(std::io::Error::new(
                 std::io::ErrorKind::Interrupted,
@@ -115,7 +126,20 @@ impl HttpBody for Body {
                 .map(|frame| frame.map(|result| result.map_err(|never| match never {}))),
             Inner::Stream(body) => Pin::new(body).poll_frame(cx),
         };
+        if matches!(&result, Poll::Ready(Some(Ok(_))))
+            && self.is_end_stream()
+            && let Some(mut trace) = self.trace.take()
+        {
+            trace.finish(crate::TraceOutcome::Completed);
+        }
         if matches!(&result, Poll::Ready(None | Some(Err(_)))) {
+            if let Some(mut trace) = self.trace.take() {
+                trace.finish(if matches!(&result, Poll::Ready(Some(Err(_)))) {
+                    crate::TraceOutcome::BodyError
+                } else {
+                    crate::TraceOutcome::Completed
+                });
+            }
             self.release();
         }
         result

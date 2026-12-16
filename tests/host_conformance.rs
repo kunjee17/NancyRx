@@ -59,6 +59,7 @@ async fn network(address: SocketAddr, method: Method, path: &str, body: Body) ->
         status: parts.status,
         headers: parts.headers,
         body,
+        extensions: parts.extensions,
     }
 }
 #[tokio::test]

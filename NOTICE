@@ -1,0 +1,17 @@
+NancyRx is an independent Rust implementation inspired by NancyFX.
+Behavioral references and translated conformance scenarios target Nancy v2.0.0,
+commit dbdbe9428caea06c17d34a507c9216fe35abadc4:
+https://github.com/NancyFx/Nancy
+
+Nancy's license.txt at that commit is the MIT License and states:
+Copyright (c) 2010 Andreas Håkansson, Steven Robbins and contributors
+
+The MIT permission and warranty terms reproduced in LICENSE apply to those
+reference-derived portions as well. This project does not claim affiliation
+with the original maintainers or .NET binary/wire compatibility. See
+docs/parity.md and docs/release.md for the supported scope and adaptations.
+
+Third-party Rust dependencies retain their own licenses. Cargo.lock pins the
+reviewed dependency set; release verification records dependency license
+metadata in target/release-audit.json. No Nancy artwork or bundled front-end
+assets are redistributed: the diagnostics views are native NancyRx templates.

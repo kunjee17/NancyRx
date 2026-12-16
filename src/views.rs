@@ -187,6 +187,12 @@ pub(crate) fn name(value: &str) -> Result<String, ViewRegistrationError> {
     Ok(value.to_owned())
 }
 impl Views {
+    pub fn engine_names(&self) -> Vec<String> {
+        self.engines
+            .iter()
+            .map(|engine| engine.name.clone())
+            .collect()
+    }
     pub fn new() -> Self {
         Self::default()
     }
@@ -552,6 +558,16 @@ impl Views {
     ) -> Result<String, RequestError> {
         let _guard = session.enter(&self.limits)?;
         let path = self.locate(ctx, path, model)?;
+        #[cfg(feature = "testing")]
+        if session
+            .0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .depth
+            == 1
+        {
+            crate::testing::view(ctx, &path, model.value());
+        }
         let template = self.compiled(&path)?;
         let context = ViewRenderContext {
             request: ctx,

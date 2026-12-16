@@ -1,4 +1,4 @@
-//! A small, native Nancy-style module prototype on Tower.
+//! A composable Nancy 2.x-inspired web framework on Tower.
 //!
 //! ```
 //! use nancyrx::Nancy;
@@ -6,9 +6,10 @@
 //! let app = Nancy::new("/").get("/", || "Hello, world!");
 //! ```
 //!
-//! This prototype supports synchronous and async handlers, named captures and module
+//! Supports synchronous and async handlers, named captures and module
 //! before hooks. Modules compose through [`Nancy::include`].
 
+#![doc = include_str!("../docs/nancyfx-guide.md")]
 #![cfg_attr(
     not(feature = "macros"),
     doc = r#"
@@ -29,6 +30,8 @@ mod binding_updates;
 mod bindings;
 mod body;
 mod browser;
+#[cfg(feature = "testing")]
+mod browser_flow;
 mod cache;
 mod catalog;
 mod constraints;
@@ -38,6 +41,8 @@ mod cryptography;
 mod csrf;
 mod culture;
 mod dependencies;
+#[cfg(feature = "diagnostics")]
+mod diagnostics;
 mod environment;
 mod errors;
 mod form_deserializer;
@@ -57,6 +62,8 @@ mod module_pipeline;
 mod multipart;
 mod negotiation;
 mod optional;
+#[cfg(any(feature = "testing", feature = "diagnostics"))]
+mod output_limit;
 mod params;
 mod pass_through;
 mod pattern;
@@ -71,8 +78,11 @@ mod serializers;
 mod server;
 mod sessions;
 mod static_content;
+#[cfg(feature = "testing")]
+mod testing;
 #[cfg(feature = "tls")]
 mod tls;
+mod tracing;
 mod transport;
 mod upgrades;
 mod urls;
@@ -121,6 +131,11 @@ pub use dependencies::{
     Dependencies, DependencyBuilder, DependencyError, DependencyLifetime, DependencyResolver,
     DependencyScope, DependencyValue,
 };
+#[cfg(feature = "diagnostics")]
+pub use diagnostics::{
+    DiagnosticArgument, DiagnosticArgumentKind, DiagnosticCommand, DiagnosticCommandInfo,
+    DiagnosticError, Diagnostics, DiagnosticsService,
+};
 pub use environment::{
     ComponentConfiguration, ConfigurationError, DiagnosticsConfiguration, Environment,
     EnvironmentBuilder, JsonConfiguration, TraceConfiguration, ViewConfiguration, XmlConfiguration,
@@ -153,8 +168,11 @@ pub use security::{SecurityClock, SecurityError};
 pub use selection::{ConditionError, IntoCondition, RouteAmbiguity};
 pub use server::serve;
 pub use sessions::{JsonSessionSerializer, Session, SessionSerializer, Sessions};
+#[cfg(feature = "testing")]
+pub use testing::{BrowserFixture, HtmlAssertions, TestMetadata};
 #[cfg(feature = "tls")]
 pub use tls::{ClientAuthentication, ClientCertificates, Tls, rustls};
+pub use tracing::{RequestTrace, RequestTracing, TraceEvent, TraceOutcome, TracePhase};
 pub use transport::{BodyFuture, HttpBody, RequestBody, TransportConfiguration};
 pub use urls::{HttpLinks, Url, UrlError, encode_component};
 pub use uuid::Uuid;
@@ -802,6 +820,9 @@ impl Nancy {
             {
                 Ok(true) => {
                     execution.context = context.clone();
+                    tracing::route(&context);
+                    #[cfg(feature = "testing")]
+                    testing::route(&context);
                     return route.respond(context).await;
                 }
                 Ok(false) => continue,
@@ -854,6 +875,7 @@ impl<B: RequestBody> Service<Request<B>> for Nancy {
 
     fn call(&mut self, mut request: Request<B>) -> Self::Future {
         let app = self.clone();
+        let mut trace = tracing::TraceGuard::begin(&mut request, &app.environment);
         let parent = request
             .extensions()
             .get::<RequestControl>()
@@ -869,6 +891,7 @@ impl<B: RequestBody> Service<Request<B>> for Nancy {
             let mut metadata = Request::new(Bytes::new());
             *metadata.method_mut() = parts.method.clone();
             *metadata.uri_mut() = parts.uri.clone();
+            *metadata.version_mut() = parts.version;
             *metadata.headers_mut() = parts.headers.clone();
             *metadata.extensions_mut() = parts.extensions.clone();
             let work = async {
@@ -885,11 +908,22 @@ impl<B: RequestBody> Service<Request<B>> for Nancy {
                         Bytes::new()
                     }
                 };
+                if let Some(session) = parts.extensions.get::<tracing::TraceSession>() {
+                    session.event(tracing::TracePhase::BodyRead, None);
+                }
                 app.dispatch(Request::from_parts(parts, bytes)).await
             };
             let response = match control.run(work).await {
                 Ok(response) => response,
-                Err(error) => app.control_response(&metadata, error),
+                Err(error) => {
+                    if let Some(session) = metadata.extensions().get::<tracing::TraceSession>() {
+                        session.event(
+                            tracing::TracePhase::Error,
+                            Some(format!("{:?}", error.stage)),
+                        );
+                    }
+                    app.control_response(&metadata, error)
+                }
             };
             let response = response::finalize(response);
             let mut response = if head {
@@ -901,6 +935,12 @@ impl<B: RequestBody> Service<Request<B>> for Nancy {
                 response
                     .body_mut()
                     .controlled(control, guard.take().unwrap());
+            }
+            trace.response(&mut response);
+            if response.body().is_streaming() {
+                response.body_mut().traced(trace);
+            } else {
+                trace.finish(tracing::TraceOutcome::Completed);
             }
             Ok(response)
         })

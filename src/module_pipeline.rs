@@ -50,11 +50,14 @@ impl Route {
         let result = self.invoke(context.clone()).await;
         match result {
             Ok(response) => response,
-            Err(error) => match self.pipeline.run_error(&context, &error).await {
-                Ok(Some(response)) => response,
-                Ok(None) => error_response(error),
-                Err(error) => error_response(error),
-            },
+            Err(error) => {
+                crate::tracing::error(&context, error.stage);
+                match self.pipeline.run_error(&context, &error).await {
+                    Ok(Some(response)) => response,
+                    Ok(None) => error_response(error),
+                    Err(error) => error_response(error),
+                }
+            }
         }
     }
     fn invoke(&self, context: Context<'static>) -> ModuleFuture {
@@ -71,6 +74,7 @@ impl Route {
         })
     }
     async fn run_module(&self, context: Context<'static>) -> Result<Response, RequestError> {
+        crate::tracing::event(&context, crate::TracePhase::ModuleBefore);
         if !self.security.authentication.is_empty() {
             context.insert(crate::security::ModuleChallenge);
         }
@@ -100,10 +104,13 @@ impl Route {
         let mut response = match early {
             Some(response) => response,
             None => {
-                guarded(ErrorStage::Handler, async {
+                crate::tracing::event(&context, crate::TracePhase::HandlerStarted);
+                let response = guarded(ErrorStage::Handler, async {
                     (self.handler)(context.clone()).await
                 })
-                .await?
+                .await?;
+                crate::tracing::event(&context, crate::TracePhase::HandlerFinished);
+                response
             }
         };
         response = context.take_response().unwrap_or(response);

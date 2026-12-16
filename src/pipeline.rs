@@ -338,6 +338,7 @@ impl Pipeline {
         ctx: &Context<'static>,
         mut response: Response,
     ) -> Result<Response, RequestError> {
+        crate::tracing::event(ctx, crate::TracePhase::After);
         ctx.mark_response(&response);
         for (_, hook) in &self.after {
             response = guarded_result(ErrorStage::After, async {
@@ -403,6 +404,7 @@ impl Nancy {
         self
     }
     async fn pipeline_error(&self, ctx: &Context<'static>, error: RequestError) -> Response {
+        crate::tracing::error(ctx, error.stage);
         ctx.insert(error.clone());
         match self.global_pipeline.run_error(ctx, &error).await {
             Ok(Some(response)) => response,
@@ -495,6 +497,7 @@ impl Nancy {
         request: &http::Request<hyper::body::Bytes>,
         execution: &mut Execution,
     ) -> Response {
+        crate::tracing::event(&execution.context, crate::TracePhase::Before);
         if let Some(error) = request.extensions().get::<RequestError>() {
             return self.pipeline_error(&execution.context, error.clone()).await;
         }

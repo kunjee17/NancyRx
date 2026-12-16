@@ -1,0 +1,28 @@
+[package]
+name = "nancyrx-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+nancyrx = { path = ".." }
+tokio = { version = "1", features = ["rt", "time", "net"] }
+hyper = { version = "1", features = ["http1"] }
+http = "1"
+http-body-util = "0.1"
+serde_json = "1"
+tower = { version = "0.5", features = ["util"] }
+
+[[bin]]
+name = "boundaries"
+path = "fuzz_targets/boundaries.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

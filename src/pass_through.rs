@@ -83,6 +83,10 @@ where
             });
             match decision {
                 Ok(true) => {
+                    #[cfg(feature = "testing")]
+                    if let Some(probe) = request.extensions().get::<crate::testing::Probe>() {
+                        probe.take();
+                    }
                     drop(response);
                     let mut fallback = fallback;
                     fallback.call(request).await
