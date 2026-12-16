@@ -21,6 +21,7 @@ pub trait ComponentConfiguration: Clone + Send + Sync + 'static {
 type Validator = Arc<dyn Fn() -> Result<(), ConfigurationError> + Send + Sync>;
 #[derive(Clone)]
 struct Entry {
+    name: &'static str,
     value: Arc<dyn Any + Send + Sync>,
     validate: Validator,
     overridden: bool,
@@ -32,6 +33,12 @@ pub struct Environment {
     entries: HashMap<TypeId, Entry>,
 }
 impl Environment {
+    /// Names of registered component types; configuration values are never reflected.
+    pub fn component_names(&self) -> Vec<&'static str> {
+        let mut names: Vec<_> = self.entries.values().map(|entry| entry.name).collect();
+        names.sort_unstable();
+        names
+    }
     pub fn builder() -> EnvironmentBuilder {
         EnvironmentBuilder::default()
     }
@@ -54,6 +61,7 @@ fn entry<T: ComponentConfiguration>(value: T, overridden: bool, default_seen: bo
     let value = Arc::new(value);
     let check = value.clone();
     Entry {
+        name: type_name::<T>(),
         value,
         validate: Arc::new(move || check.validate()),
         overridden,
@@ -127,6 +135,14 @@ impl EnvironmentBuilder {
         for value in self.environment.entries.values() {
             (value.validate)()?;
         }
+        if self
+            .environment
+            .get::<TraceConfiguration>()
+            .is_some_and(|config| config.enabled)
+            && let Some(tracing) = self.environment.get::<crate::RequestTracing>()
+        {
+            tracing.set_enabled(true);
+        }
         Ok(self.environment)
     }
 }
@@ -152,6 +168,8 @@ impl Default for EnvironmentBuilder {
             .provide_default(ViewConfiguration::default)
             .unwrap()
             .provide_default(TraceConfiguration::default)
+            .unwrap()
+            .provide_default(crate::RequestTracing::default)
             .unwrap()
             .provide_default(DiagnosticsConfiguration::default)
             .unwrap()
@@ -257,9 +275,28 @@ impl Default for DiagnosticsConfiguration {
 impl ComponentConfiguration for DiagnosticsConfiguration {
     fn validate(&self) -> Result<(), ConfigurationError> {
         if !self.path.starts_with('/')
+            || self.path == "/"
+            || self.path.starts_with("//")
             || self.path.contains(['?', '#'])
+            || self.path.len() > 256
+            || self.path.split('/').any(|part| part == "." || part == "..")
+            || self
+                .path
+                .bytes()
+                .any(|b| b.is_ascii_control() || b == b'\\' || b == b'%')
+            || self
+                .path
+                .bytes()
+                .any(|b| !b.is_ascii_alphanumeric() && !b"/._-".contains(&b))
+            || self.path.split('/').skip(1).any(str::is_empty)
             || self.cookie_name.is_empty()
+            || self.cookie_name.len() > 100
+            || !self
+                .cookie_name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
             || self.sliding_timeout_minutes == 0
+            || self.sliding_timeout_minutes > 1440
         {
             Err(ConfigurationError(
                 "invalid diagnostics configuration".into(),

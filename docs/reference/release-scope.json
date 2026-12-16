@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0",
+  "status": "supported-core-candidate",
+  "rust_version": "1.98",
+  "nancy_reference": "dbdbe9428caea06c17d34a507c9216fe35abadc4",
+  "publication_enabled": false,
+  "supported_features": ["diagnostics", "macros", "testing", "tls", "tracing", "websockets"],
+  "deferred_parity_features": [
+    {"id": "razor", "issue": 45, "decision": "Optional engine-role adapter follow-up in milestone 11; MiniJinja and application-owned Askama integration are supported."},
+    {"id": "markdown", "issue": 46, "decision": "Optional engine-role adapter follow-up in milestone 11."},
+    {"id": "liquid", "issue": 47, "decision": "Optional engine-role adapter follow-up in milestone 11."},
+    {"id": "mustache", "issue": 48, "decision": "Optional engine-role adapter follow-up in milestone 11."},
+    {"id": "spark", "issue": 49, "decision": "Optional engine-role adapter follow-up in milestone 11."}
+  ],
+  "additional_followups": [
+    {"issue": 116, "decision": "Original SSVE grammar compatibility is deferred. Existing SSVE capability rows map to native MiniJinja syntax, not grammar compatibility."},
+    {"issue": 117, "decision": "Tera is an optional additional Rust integration, not a shipped Nancy 2.x engine."}
+  ],
+  "excluded": ["Removed pre-2.x APIs and Nancy.Authentication.Token", "CLR binary compatibility and assembly scanning", "WASM hosting"],
+  "quality": {"crap_threshold": 30, "reference_projects": 37, "feature_contracts": 77},
+  "validated_platform": "x86_64-unknown-linux-gnu"
+}

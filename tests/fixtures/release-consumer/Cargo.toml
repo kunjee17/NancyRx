@@ -1,0 +1,21 @@
+[package]
+name = "release-consumer"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+nancyrx = { path = "../../.." }
+release-extension = { path = "extension" }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "net"] }
+base64 = "0.23"
+subtle = "2"
+zeroize = "1"
+serde = { version = "1", features = ["derive"] }
+
+[features]
+full = ["nancyrx/macros", "nancyrx/tls", "nancyrx/websockets", "nancyrx/tracing", "nancyrx/testing", "nancyrx/diagnostics"]
+
+[workspace]
+members = [".", "extension"]

@@ -26,12 +26,16 @@ fmt:
     cargo fmt --all
     cargo fmt --manifest-path tests/fixtures/compiled-views/Cargo.toml
     cargo fmt --manifest-path tests/fixtures/invalid-compiled-view/Cargo.toml
+    cargo fmt --manifest-path tests/fixtures/release-consumer/Cargo.toml --all
+    cargo fmt --manifest-path fuzz/Cargo.toml
 
 # Match the formatting check used by CI.
 fmt-check:
     cargo fmt --all -- --check
     cargo fmt --manifest-path tests/fixtures/compiled-views/Cargo.toml -- --check
     cargo fmt --manifest-path tests/fixtures/invalid-compiled-view/Cargo.toml -- --check
+    cargo fmt --manifest-path tests/fixtures/release-consumer/Cargo.toml --all -- --check
+    cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 
 # Lint every target with warnings denied.
 lint features="--all-features":
@@ -62,7 +66,7 @@ view-fixtures:
     python3 scripts/check-view-fixtures.py
 
 # Full local verification: both feature configurations, then coverage and CRAP.
-verify: (check "--all-features") (check "--no-default-features") view-fixtures host-smoke crap
+verify: (check "--all-features") (check "--no-default-features") view-fixtures host-smoke feature-check release-check crap
 
 # Build and run the CLI without its source tree, including SIGTERM shutdown.
 host-smoke:
@@ -71,3 +75,24 @@ host-smoke:
 # Exercise the actual container through a TLS Nginx proxy (requires Docker).
 docker-smoke:
     python3 scripts/check-docker-deployment.py
+
+# Exercise a bounded native sanitizer fuzz campaign.
+fuzz-smoke:
+    python3 scripts/check-fuzz.py
+
+# Build actual package consumers and run without their source trees.
+release-smoke:
+    python3 scripts/check-release.py
+
+# Audit supported/deferred scope and fresh package evidence.
+release-audit:
+    python3 scripts/release-audit.py
+    python3 -m unittest discover -s tests -p test_release_policy.py
+
+release-check: release-smoke release-audit
+
+# Check each new optional adapter without enabling the other adapters.
+feature-check:
+    cargo check --locked --lib --no-default-features --features tracing
+    cargo check --locked --lib --no-default-features --features testing
+    cargo check --locked --lib --no-default-features --features diagnostics

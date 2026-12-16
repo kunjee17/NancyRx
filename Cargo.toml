@@ -2,7 +2,12 @@
 name = "nancyrx"
 version = "0.1.0"
 edition = "2024"
-description = "A NancyFX-inspired Rust web framework, starting with a Tower hello world"
+description = "A composable Nancy 2.x-inspired web framework over Tower and Hyper"
+rust-version = "1.98"
+license = "MIT"
+repository = "https://github.com/kunjee17/NancyRx"
+readme = "README.md"
+include = ["src/**", "docs/**", "examples/**", "Cargo.toml", "Cargo.lock", "README.md", "LICENSE", "NOTICE"]
 publish = false
 
 [features]
@@ -10,6 +15,9 @@ default = []
 macros = []
 tls = ["dep:tokio-rustls"]
 websockets = ["dep:tokio-tungstenite"]
+tracing = ["dep:tracing"]
+testing = ["dep:cookie_store", "dep:url", "dep:scraper", "dep:psl"]
+diagnostics = []
 
 [[example]]
 name = "macro_hello"
@@ -24,6 +32,11 @@ name = "macros"
 required-features = ["macros"]
 
 [dependencies]
+cookie_store = { version = "0.22", default-features = false, optional = true }
+url = { version = "2", optional = true }
+scraper = { version = "0.29", default-features = false, features = ["atomic"], optional = true }
+psl = { version = "2", optional = true }
+tracing = { version = "0.1", default-features = false, features = ["std"], optional = true }
 ipnet = "2"
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"], optional = true }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"], optional = true }
@@ -56,6 +69,8 @@ tokio-util = { version = "0.7", features = ["rt", "io"] }
 tower = { version = "0.5", features = ["util"] }
 
 [dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "registry"] }
 hyper = { version = "1", features = ["client", "http1"] }
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
 tokio = { version = "1", features = ["test-util"] }

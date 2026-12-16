@@ -1,0 +1,3 @@
+
+# Preserve exact protocol bytes, including CRLF and malformed UTF-8, in fuzz seeds.
+fuzz/seeds/** binary

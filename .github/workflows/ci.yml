@@ -15,7 +15,7 @@ jobs:
   check:
     name: Checks (${{ matrix.configuration }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       matrix:
         include:
@@ -52,6 +52,14 @@ jobs:
         if: matrix.configuration == 'macros'
         run: just host-smoke
 
+      - name: Check independent optional adapters
+        if: matrix.configuration == 'macros'
+        run: just feature-check
+
+      - name: Verify packaged core/full consumers and release scope
+        if: matrix.configuration == 'macros'
+        run: just release-check
+
   crap:
     name: CRAP score
     runs-on: ubuntu-latest
@@ -79,3 +87,27 @@ jobs:
       - uses: actions/checkout@v7
       - name: Test actual TLS reverse-proxy deployment
         run: python3 scripts/check-docker-deployment.py
+
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.98.0
+      - name: Check library with all supported features
+        run: cargo check --locked --lib --all-features
+
+  fuzz:
+    name: Fuzz smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - name: Install native fuzz runner
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+      - name: Run deterministic sanitizer smoke
+        run: python3 scripts/check-fuzz.py

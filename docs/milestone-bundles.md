@@ -1,4 +1,4 @@
-# Milestones 5–9 implementation batches
+# Milestones 5–10 implementation batches
 
 The milestone bundle workflow replaces one branch per issue for this work,
 as requested. Each milestone has its own branch and PR. Keep the original issues
@@ -41,3 +41,10 @@ The user confirmed MiniJinja plus Askama first. Other adapters may be retained
 when fully implemented and verified; the current drafts had not completed that
 bar, so they are removed from this bundle. Milestone 11 retains #45–49 and the
 requested Tera integration. No optional engine is falsely marked complete.
+
+
+6. Milestone 10, #72–78: bounded tracing, isolated optional diagnostics and typed
+   commands, richer opt-in Browser flows, pinned corpus/properties/native fuzzing,
+   NancyFX 2.x concept migration guide, actual package consumers and release audit.
+   Branch: feat/milestone-10-release. Complete verification, PR, merge and cleanup,
+   then hold. Publication and milestone 11 are outside this batch.

@@ -1,7 +1,7 @@
 # NancyRx
 
-A NancyFX-inspired web framework for Rust. This native prototype explores small
-modules, direct verb/path registration, plain return values, and composition.
+A NancyFX 2.x-inspired web framework for Rust with composable modules, direct
+verb/path registration, plain return values, and optional macro syntax.
 It uses Tower, Hyper, and Tokio directly.
 
 The [Nancy 2.x parity baseline](docs/parity.md) pins the reference release and
@@ -283,3 +283,24 @@ value `example` is deliberately a demonstration verifier. Use verified TLS in
 deployment; the current HTTP runner is for local exploration.
 
 Hosting, TLS, reverse proxies, protocol upgrades and container deployment: [deployment guide](docs/hosting.md).
+
+
+## Supported core candidate
+
+Milestones 1–10 cover routing, binding/validation, negotiation, native views,
+authentication/CSRF/sessions, localization, hosting, diagnostics and testing.
+The [release scope](docs/release.md) explicitly lists deferred optional template
+adapters and SSVE grammar compatibility. This is not a claim of full Nancy
+package compatibility. Publication remains disabled while development is held.
+
+Start with the [NancyFX 2.x concept guide](docs/nancyfx-guide.md). The builder
+has no default features; opt into `macros`, `testing`, `diagnostics`, `tracing`,
+`tls` and `websockets` independently. See [tracing](docs/tracing.md),
+[diagnostics](docs/diagnostics.md), [Browser flows](docs/testing.md) and
+[robustness checks](docs/robustness.md).
+
+Use `just verify` for serial local build/lint/nextest/doctest, package consumers
+and CRAP30 checks. `just fuzz-smoke` and `just docker-smoke` exercise native
+sanitizer fuzzing and the TLS reverse-proxy container deployment separately.
+The minimum supported Rust version is 1.98. Licensed under [MIT](LICENSE), with
+upstream attribution in [NOTICE](NOTICE).

@@ -10,17 +10,34 @@ use tower::{Service, ServiceExt};
 pub struct Browser<S> {
     service: S,
     overrides: Extensions,
+    pub(crate) headers: HeaderMap,
+    pub(crate) origin: String,
+    #[cfg(feature = "testing")]
+    pub(crate) options: crate::browser_flow::Options,
 }
 impl<S> Browser<S> {
     pub fn new(service: S) -> Self {
         Self {
             service,
             overrides: Extensions::new(),
+            headers: HeaderMap::new(),
+            origin: "http://localhost".into(),
+            #[cfg(feature = "testing")]
+            options: crate::browser_flow::Options::default(),
         }
     }
     /// Inject a typed dependency through ordinary request extensions.
     pub fn override_dependency<T: Clone + Send + Sync + 'static>(mut self, value: T) -> Self {
         self.overrides.insert(value);
+        self
+    }
+    #[cfg(feature = "testing")]
+    pub fn fixture(mut self, fixture: &crate::testing::BrowserFixture) -> Self {
+        self.overrides.extend(fixture.extensions.clone());
+        self.headers.extend(fixture.headers.clone());
+        if let Some(origin) = &fixture.origin {
+            self.origin = origin.clone();
+        }
         self
     }
     pub fn request(&self, method: Method, path: &str) -> BrowserRequest<'_, S> {
@@ -30,7 +47,7 @@ impl<S> Browser<S> {
             path: path.into(),
             queries: Vec::new(),
             cookies: Vec::new(),
-            secure: false,
+            secure: self.origin.starts_with("https://"),
             body: Bytes::new(),
             invalid: None,
         }
@@ -106,11 +123,20 @@ impl<S> BrowserRequest<'_, S> {
             path.push_str(&query);
         }
         let scheme = if self.secure { "https" } else { "http" };
-        let mut builder = self.builder.uri(format!("{scheme}://localhost{path}"));
+        let authority = self
+            .browser
+            .origin
+            .split_once("://")
+            .map(|(_, host)| host)
+            .unwrap_or("localhost");
+        let mut builder = self.builder.uri(format!("{scheme}://{authority}{path}"));
         if !self.cookies.is_empty() {
             builder = builder.header("cookie", self.cookies.join("; "));
         }
         let mut request = builder.body(self.body).map_err(BrowserError::Build)?;
+        let mut headers = self.browser.headers.clone();
+        headers.extend(std::mem::take(request.headers_mut()));
+        *request.headers_mut() = headers;
         let mut extensions = self.browser.overrides.clone();
         extensions.extend(std::mem::take(request.extensions_mut()));
         *request.extensions_mut() = extensions;
@@ -119,21 +145,42 @@ impl<S> BrowserRequest<'_, S> {
                 .extensions_mut()
                 .insert(crate::TransportSecurity::Tls);
         }
-        let response = self
-            .browser
-            .service
-            .clone()
-            .oneshot(request)
-            .await
-            .map_err(BrowserError::Service)?;
-        let (parts, body) = response.into_parts();
-        let body = body.collect().await.map_err(BrowserError::Body)?.to_bytes();
-        Ok(BrowserResponse {
-            status: parts.status,
-            headers: parts.headers,
-            body,
-        })
+        #[cfg(feature = "testing")]
+        {
+            crate::browser_flow::send(&self.browser.service, &self.browser.options, request).await
+        }
+        #[cfg(not(feature = "testing"))]
+        {
+            single(&self.browser.service, request, usize::MAX).await
+        }
     }
+}
+
+pub(crate) async fn single<S>(
+    service: &S,
+    request: Request<Bytes>,
+    limit: usize,
+) -> Result<BrowserResponse, BrowserError<S::Error>>
+where
+    S: Service<Request<Bytes>, Response = Response> + Clone,
+{
+    let response = service
+        .clone()
+        .oneshot(request)
+        .await
+        .map_err(BrowserError::Service)?;
+    let (parts, body) = response.into_parts();
+    let body = http_body_util::Limited::new(body, limit)
+        .collect()
+        .await
+        .map_err(BrowserError::Body)?
+        .to_bytes();
+    Ok(BrowserResponse {
+        status: parts.status,
+        headers: parts.headers,
+        body,
+        extensions: parts.extensions,
+    })
 }
 
 #[derive(Debug)]
@@ -160,8 +207,17 @@ pub struct BrowserResponse {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: Bytes,
+    pub extensions: Extensions,
 }
 impl BrowserResponse {
+    pub fn new(status: StatusCode, headers: HeaderMap, body: Bytes) -> Self {
+        Self {
+            status,
+            headers,
+            body,
+            extensions: Extensions::new(),
+        }
+    }
     pub fn text(&self) -> Result<&str, std::str::Utf8Error> {
         std::str::from_utf8(&self.body)
     }

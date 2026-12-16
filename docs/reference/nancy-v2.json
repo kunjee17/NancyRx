@@ -3844,7 +3844,7 @@
       "title": "Implement request tracing and route-based instrumentation",
       "issue": 72,
       "owner": "diagnostics",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Diagnostics",
         "https://github.com/NancyFx/Nancy/wiki/Nancy-and-New-Relic",
@@ -3870,15 +3870,23 @@
         "--feature",
         "tracing"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/tracing.rs"
+      ],
+      "behavior_commands": [
+        [
+          "just",
+          "test-one",
+          "tracing"
+        ]
+      ]
     },
     {
       "id": "dashboard",
       "title": "Implement secured diagnostics information and configuration views",
       "issue": 73,
       "owner": "diagnostics",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Diagnostics",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Diagnostics",
@@ -3903,15 +3911,23 @@
         "--feature",
         "dashboard"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/diagnostics.rs"
+      ],
+      "behavior_commands": [
+        [
+          "just",
+          "test-one",
+          "diagnostics"
+        ]
+      ]
     },
     {
       "id": "interactive",
       "title": "Implement extensible interactive diagnostics providers",
       "issue": 74,
       "owner": "diagnostics",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Diagnostics",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Diagnostics/IDiagnosticsProvider.cs",
@@ -3936,15 +3952,23 @@
         "--feature",
         "interactive"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/diagnostics.rs"
+      ],
+      "behavior_commands": [
+        [
+          "just",
+          "test-one",
+          "diagnostics"
+        ]
+      ]
     },
     {
       "id": "richbrowser",
       "title": "Extend the test client with sessions, redirects, HTML and view assertions",
       "issue": 75,
       "owner": "testing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Testing-your-application",
         "https://github.com/NancyFx/Nancy/wiki/Nancy-Testing-View-Location",
@@ -3970,15 +3994,23 @@
         "--feature",
         "richbrowser"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/browser_flows.rs"
+      ],
+      "behavior_commands": [
+        [
+          "just",
+          "test-one",
+          "browser_flows"
+        ]
+      ]
     },
     {
       "id": "robustness",
       "title": "Add conformance, property and fuzz regression suites",
       "issue": 76,
       "owner": "testing",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test/Nancy.Tests.Functional",
@@ -4002,15 +4034,34 @@
         "--feature",
         "robustness"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/properties.rs",
+        "tests/parity_corpus.rs",
+        "fuzz/fuzz_targets/boundaries.rs"
+      ],
+      "behavior_commands": [
+        [
+          "just",
+          "test-one",
+          "properties"
+        ],
+        [
+          "just",
+          "test-one",
+          "parity_corpus"
+        ],
+        [
+          "just",
+          "fuzz-smoke"
+        ]
+      ]
     },
     {
       "id": "examples",
       "title": "Publish tested Nancy 2.x migration examples and extension guides",
       "issue": 77,
       "owner": "documentation",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Documentation",
         "https://github.com/NancyFx/Nancy/wiki/Nancy-v2-Upgrade-Notes",
@@ -4034,15 +4085,29 @@
         "--feature",
         "examples"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/nancyfx_guide.rs",
+        "tests/fixtures/release-consumer/src/main.rs",
+        "tests/fixtures/release-consumer/extension/src/lib.rs"
+      ],
+      "behavior_commands": [
+        [
+          "just",
+          "test-one",
+          "nancyfx_guide"
+        ],
+        [
+          "just",
+          "release-check"
+        ]
+      ]
     },
     {
       "id": "release",
       "title": "Audit Nancy 2.x parity and prepare the first complete release",
       "issue": 78,
       "owner": "documentation",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/test",
@@ -4065,8 +4130,15 @@
         "--feature",
         "release"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/test_release_policy.py"
+      ],
+      "behavior_commands": [
+        [
+          "just",
+          "release-check"
+        ]
+      ]
     },
     {
       "id": "syntax",

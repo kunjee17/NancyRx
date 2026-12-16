@@ -191,3 +191,27 @@ The Docker contract requires Docker Compose and OpenSSL. CI runs it as a separat
 job. Rustls and WebSocket adapters are opt-in features; core dispatch has no TLS
 or WebSocket dependency. Native Rust processes replace the retained .NET hosts'
 roles without claiming IIS, HttpListener, OWIN ABI or certificate-store compatibility.
+
+
+## Diagnostics, test tooling and supported-core candidate
+
+Milestone 10 maps the Nancy 2.x diagnostic roles to an isolated optional wrapper,
+bounded lazy traces and explicitly registered typed commands. Native HTML and
+MiniJinja replace the old dashboard frontend; no runtime C# evaluator is shipped.
+See [diagnostics](diagnostics.md), [tracing](tracing.md) and [testing](testing.md).
+
+| Contracts | Executable evidence |
+|---|---|
+| Lazy/redacted/bounded traces, errors, subscriber and stream cancellation | `tests/tracing.rs` |
+| Isolated password/CSRF dashboard, sliding/revoked sessions, safe settings, commands | `tests/diagnostics.rs` |
+| Cookies, redirects, fixtures, DOM and per-request observations | `tests/browser_flows.rs` |
+| Pinned Nancy 2 fixture cases and seeded boundary properties | `tests/parity_corpus.rs`, `tests/properties.rs` |
+| Native sanitizer fuzz target and reproducible regression seeds | `just fuzz-smoke` |
+| NancyFX-to-Rust guide, API/Forms UI and external public-trait extension | `tests/nancyfx_guide.rs`, `just release-check` |
+| Actual archive consumers, metadata, licensing, scope and source freshness | `scripts/check-release.py`, `scripts/release-audit.py` |
+
+The [release scope](release.md) is a supported-core candidate: 72 implemented
+contracts and five explicitly deferred optional engine roles, across all 37
+reference projects. This does not erase deferred work or claim full Nancy package,
+CLR or template-grammar compatibility. The machine-readable release audit rejects
+silent gaps and stale artifact evidence. Publishing stays disabled.
