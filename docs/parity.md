@@ -168,3 +168,26 @@ and HMAC tests use [RFC 4231 test case 1](https://www.rfc-editor.org/rfc/rfc4231
 The native crypto algorithms intentionally differ from Nancy's CBC/HMAC frame;
 no .NET wire compatibility is claimed. The MachineKey role is an explicit host
 key provider rather than an emulated operating-system service.
+
+## Hosting evidence
+
+Milestone 9 implements #65–71 using native Tower/Hyper hosting, optional Rustls
+TLS and Tungstenite WebSockets. [Hosting and deployment](hosting.md) documents
+ownership, trust boundaries, adapter translations and runnable recipes.
+
+| Contracts | Executable evidence |
+|---|---|
+| Startup, limits, host errors, drain/cancel and HTTP version | `tests/hosting.rs` |
+| Shared memory/network request-response matrix and disconnect | `tests/host_conformance.rs` |
+| Original request/body replay and discarded response | `tests/pass_through.rs` |
+| Client chain verification, application policy, timeout/reload | `tests/tls.rs` |
+| Trusted chain selection, precedence, malformed/spoofed metadata | `tests/proxy.rs` |
+| Real echo, origins, auth, limits, cancellation and discarded upgrades | `tests/websockets.rs` |
+| Embedded view/asset, bearer/CSRF/session and deployed echo | `tests/hosted_example.rs` |
+| Source-free console startup/shutdown | `just host-smoke` |
+| Actual nonroot Docker image behind TLS Nginx, restart/session/upgrade | `just docker-smoke` |
+
+The Docker contract requires Docker Compose and OpenSSL. CI runs it as a separate
+job. Rustls and WebSocket adapters are opt-in features; core dispatch has no TLS
+or WebSocket dependency. Native Rust processes replace the retained .NET hosts'
+roles without claiming IIS, HttpListener, OWIN ABI or certificate-store compatibility.

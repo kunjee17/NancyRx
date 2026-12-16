@@ -1,4 +1,4 @@
-# Milestones 5–8 implementation batches
+# Milestones 5–9 implementation batches
 
 The milestone bundle workflow replaces one branch per issue for this work,
 as requested. Each milestone has its own branch and PR. Keep the original issues
@@ -15,6 +15,9 @@ local verification and every GitHub check, merges, and its branch is cleaned.
    localization. Build on the response and view contracts.
 4. Milestone 8, #56–64: principals/authorization, cookies, cryptography/key
    management, sessions/CSRF, authentication and HTTPS guards.
+
+5. Milestone 9, #65–71: host lifecycle/conformance, Tower pass-through, TLS,
+   trusted proxies, tracked upgrades and tested container/service deployment.
 
 Use the pinned Nancy v2.0.0 implementation and fixtures to resolve inherited
 behavior. Do not mark adapter stubs as parity or drop acceptance cases to make a

@@ -3448,7 +3448,7 @@
         ]
       ],
       "adaptations": [
-        "Only trusted TransportSecurity metadata proves TLS. Configured canonical authorities replace untrusted Host reflection; validated optional ports and original base/path/query are preserved. Native GET-only 302/non-GET rejection remains; TLS/proxy adapters are milestone 9."
+        "Only trusted TransportSecurity metadata proves TLS. Configured canonical authorities replace untrusted Host reflection; validated optional ports and original base/path/query are preserved. Native GET-only 302/non-GET rejection remains. Native TLS and verified trusted-proxy adapters supply transport metadata; see the hosting contracts."
       ]
     },
     {
@@ -3456,7 +3456,7 @@
       "title": "Implement reusable self-host startup and graceful shutdown",
       "issue": 65,
       "owner": "hosting",
-      "status": "partial",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Self-Hosting-Nancy",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Self",
@@ -3481,15 +3481,34 @@
         "--feature",
         "server"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/hosting.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--test",
+          "hosting",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
+        ]
+      ],
+      "adaptations": [
+        "Native Host owns bounded connections and upgrade tasks; library shutdown is caller-owned, and the console handles OS signals."
+      ]
     },
     {
       "id": "hostcontract",
       "title": "Define host adapters and request/response translation conformance",
       "issue": 66,
       "owner": "hosting",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Implementing-a-host",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Aspnet",
@@ -3516,15 +3535,34 @@
         "--feature",
         "hostcontract"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/host_conformance.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--test",
+          "host_conformance",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
+        ]
+      ],
+      "adaptations": [
+        "Tower/Hyper maps the retained host responsibilities onto native Rust HTTP types, typed socket metadata and owned body streams; CLR/IIS binary compatibility is outside scope."
+      ]
     },
     {
       "id": "owin",
       "title": "Implement middleware environment and conditional pass-through",
       "issue": 67,
       "owner": "hosting",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Hosting-nancy-with-owin",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Owin",
@@ -3551,15 +3589,34 @@
         "--feature",
         "owin"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/pass_through.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--test",
+          "pass_through",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
+        ]
+      ],
+      "adaptations": [
+        "Typed extensions replace the string-keyed OWIN environment. PassThrough buffers once within the transport limit and discards tentative responses/upgrades; application side effects are not reversible."
+      ]
     },
     {
       "id": "tls",
       "title": "Implement TLS hosting and client-certificate metadata",
       "issue": 68,
       "owner": "hosting",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Accessing-the-client-certificate-when-using-SSL",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Hosting.Self",
@@ -3585,15 +3642,34 @@
         "--feature",
         "tls"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/tls.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--test",
+          "tls",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
+        ]
+      ],
+      "adaptations": [
+        "Optional tokio-rustls uses AWS-LC, explicit trust roots and verified native client chains. Stateless authentication or an advanced Rustls verifier supplies application policy. Explicit atomic reload affects new handshakes only."
+      ]
     },
     {
       "id": "proxy",
       "title": "Implement trusted-proxy scheme, host and client-address handling",
       "issue": 69,
       "owner": "hosting",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/SSL-Behind-Proxy",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy/Security/SSLProxy.cs",
@@ -3618,15 +3694,37 @@
         "--feature",
         "proxy"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/proxy.rs",
+        "tests/hosted_example.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--test",
+          "proxy",
+          "--test",
+          "hosted_example",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
+        ]
+      ],
+      "adaptations": [
+        "Forwarded takes precedence; only configured socket peers are trusted. Right-to-left bounded trust chains retain the direct peer. Unknown/obfuscated or malformed metadata fails closed; configure base paths explicitly rather than trusting X-Forwarded-Prefix."
+      ]
     },
     {
       "id": "websocket",
       "title": "Expose protocol-upgrade hooks and a WebSocket example",
       "issue": 70,
       "owner": "hosting",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/WebSockets-in-Nancy-using-OWIN",
         "https://github.com/NancyFx/Nancy/tree/dbdbe9428caea06c17d34a507c9216fe35abadc4/src/Nancy.Owin",
@@ -3652,15 +3750,37 @@
         "--feature",
         "websocket"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/websockets.rs",
+        "tests/hosted_example.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--test",
+          "websockets",
+          "--test",
+          "hosted_example",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
+        ]
+      ],
+      "adaptations": [
+        "Optional tungstenite adapter handles native HTTP/1.1 handshakes and frames. Final-response commit controls callback ownership; host shutdown tokens and deadlines bound upgrades. In-memory Browser returns 501."
+      ]
     },
     {
       "id": "deployment",
       "title": "Document and smoke-test embedded and reverse-proxy deployment",
       "issue": 71,
       "owner": "hosting",
-      "status": "planned",
+      "status": "implemented",
       "sources": [
         "https://github.com/NancyFx/Nancy/wiki/Self-Hosting-Nancy",
         "https://github.com/NancyFx/Nancy/wiki/Hosting-Nancy-with-Nginx-on-Ubuntu",
@@ -3689,8 +3809,35 @@
         "--feature",
         "deployment"
       ],
-      "behavior_tests": [],
-      "behavior_commands": []
+      "behavior_tests": [
+        "tests/hosted_example.rs"
+      ],
+      "behavior_commands": [
+        [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--all-features",
+          "--test",
+          "hosted_example",
+          "--build-jobs",
+          "1",
+          "--test-threads",
+          "1"
+        ],
+        [
+          "python3",
+          "scripts/check-host-deployment.py"
+        ],
+        [
+          "python3",
+          "scripts/check-docker-deployment.py"
+        ]
+      ],
+      "adaptations": [
+        "Source-free embedded assets/views and native console/container/service deployment replace Self/Aspnet/OWIN hosting roles. The actual nonroot image is tested behind TLS Nginx, including shared-key sessions across restart; systemd uses the same SIGTERM process contract."
+      ]
     },
     {
       "id": "tracing",

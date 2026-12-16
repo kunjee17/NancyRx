@@ -48,6 +48,10 @@ jobs:
         if: matrix.configuration == 'macros'
         run: just view-fixtures
 
+      - name: Verify source-free console deployment
+        if: matrix.configuration == 'macros'
+        run: just host-smoke
+
   crap:
     name: CRAP score
     runs-on: ubuntu-latest
@@ -66,3 +70,12 @@ jobs:
           cargo install cargo-crap --version 0.2.2 --locked
       - name: Generate coverage and enforce CRAP threshold
         run: just crap
+
+  deployment:
+    name: Docker deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test actual TLS reverse-proxy deployment
+        run: python3 scripts/check-docker-deployment.py

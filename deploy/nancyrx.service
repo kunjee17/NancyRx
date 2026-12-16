@@ -1,0 +1,20 @@
+[Unit]
+Description=NancyRx application
+After=network.target
+
+[Service]
+User=nancyrx
+Group=nancyrx
+WorkingDirectory=/opt/nancyrx
+EnvironmentFile=/etc/nancyrx/environment
+ExecStart=/opt/nancyrx/nancyrx-host
+KillSignal=SIGTERM
+TimeoutStopSec=35
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
