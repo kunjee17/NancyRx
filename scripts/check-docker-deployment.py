@@ -21,6 +21,7 @@ def run(arguments, env, capture=False, check=True):
                           stderr=subprocess.PIPE if capture else None)
 
 def main():
+    (ROOT / "target").mkdir(exist_ok=True)
     env = host_smoke.configuration()
     del env["NANCY_ALLOW_HTTP"]
     project = "nancyrx-m9-" + secrets.token_hex(4)
