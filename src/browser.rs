@@ -114,6 +114,11 @@ impl<S> BrowserRequest<'_, S> {
         let mut extensions = self.browser.overrides.clone();
         extensions.extend(std::mem::take(request.extensions_mut()));
         *request.extensions_mut() = extensions;
+        if self.secure {
+            request
+                .extensions_mut()
+                .insert(crate::TransportSecurity::Tls);
+        }
         let response = self
             .browser
             .service

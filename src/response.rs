@@ -40,6 +40,9 @@ impl<R: IntoResponse, E: std::fmt::Display + 'static> IntoResponse for Result<R,
 }
 
 pub(crate) fn framework_failure(value: &dyn std::any::Any) -> Option<Response> {
+    if let Some(error) = value.downcast_ref::<crate::SecurityError>() {
+        return Some(error.clone().into_response());
+    }
     if let Some(error) = value.downcast_ref::<crate::ModelError>() {
         return Some(error.clone().into_response());
     }
@@ -69,6 +72,20 @@ pub fn response(value: impl IntoResponse) -> ResponseBuilder {
     ResponseBuilder { builder, body }
 }
 impl ResponseBuilder {
+    pub fn cookie(
+        self,
+        settings: &crate::CookieSettings,
+        value: &str,
+        lifetime: Option<u64>,
+    ) -> Result<Self, crate::SecurityError> {
+        let header = settings.header(value, lifetime)?;
+        Ok(self.header(
+            "set-cookie",
+            header
+                .to_str()
+                .map_err(|_| crate::SecurityError("invalid cookie header"))?,
+        ))
+    }
     pub fn status(mut self, status: u16) -> Self {
         self.builder = self.builder.status(status);
         self

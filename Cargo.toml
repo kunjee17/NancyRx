@@ -22,6 +22,10 @@ name = "macros"
 required-features = ["macros"]
 
 [dependencies]
+ring = "0.17.14"
+base64 = "0.23"
+subtle = "2"
+zeroize = "1"
 cap-std = "4"
 cap-fs-ext = "4"
 mime_guess = "2"

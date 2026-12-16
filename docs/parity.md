@@ -146,3 +146,25 @@ Askama supplies an application-owned compile-time integration. The original
 SSVE grammar is not implemented (#116). Optional engine families #45–49 remain
 planned in milestone 11, along with Tera #117. Moving those issues does not
 remove them from the Nancy 2.x inventory or count them as complete.
+
+## Identity and security evidence
+
+Milestone 8 preserves the Nancy 2 claims, cookie, session, Basic/Forms/Stateless
+and HTTPS roles with explicit Rust configuration. See [security contracts and
+adaptations](security.md) for authentication/guard ordering, key lifetimes,
+wire-format boundaries, cookie/CSRF defaults, API/UI composition and replay limits.
+
+| Contracts | Executable evidence |
+|---|---|
+| Claims, authorization, crypto vectors, cookie validation, HTTPS | [security_foundation.rs](../tests/security_foundation.rs) |
+| Basic prompts/parsing, async identity resolution, precedence/cancellation/redaction | [security_authentication.rs](../tests/security_authentication.rs) |
+| Session persistence/restart, bounds, failure/recovery, independent clients | [security_sessions.rs](../tests/security_sessions.rs) |
+| CSRF/view isolation, Forms login/logout/expiry/return targets | [security_csrf_forms.rs](../tests/security_csrf_forms.rs) |
+| Provider overrides, subpath/module/route guards, private caches, multipart CSRF | [security_boundaries.rs](../tests/security_boundaries.rs) |
+| Runnable bearer/CSRF/view/session composition | [security_example.rs](../tests/security_example.rs) |
+
+AES-GCM tests use the published [GCM test case 14](https://boringssl.googlesource.com/boringssl/+/refs/heads/chromium-2987/crypto/cipher/test/aes_256_gcm_tests.txt)
+and HMAC tests use [RFC 4231 test case 1](https://www.rfc-editor.org/rfc/rfc4231#section-4.2).
+The native crypto algorithms intentionally differ from Nancy's CBC/HMAC frame;
+no .NET wire compatibility is claimed. The MachineKey role is an explicit host
+key provider rather than an emulated operating-system service.

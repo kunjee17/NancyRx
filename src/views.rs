@@ -653,6 +653,9 @@ impl ViewRenderContext<'_> {
     }
     pub fn helper(&self, name: &str, argument: &str) -> Result<String, RequestError> {
         self.step()?;
+        if name == "AntiForgeryToken" && !self.views.helpers.contains_key(name) {
+            return self.request.anti_forgery();
+        }
         self.views
             .helpers
             .get(name)
